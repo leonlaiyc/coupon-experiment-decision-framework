@@ -19,6 +19,7 @@ DERIVED = PROJECT_ROOT / "data" / "derived"
 HTML_PATH = DOCS / "index.html"
 JSON_PATH = DOCS / "data" / "stakeholder_metrics.json"
 README_PATH = PROJECT_ROOT / "README.md"
+FAVICON_PATH = DOCS / "favicon.svg"
 VISUAL_PATHS = [
     DOCS / "assets" / "decision_loop.svg",
     DOCS / "assets" / "experiment_iteration.svg",
@@ -36,7 +37,7 @@ DERIVED_PATHS = [
     DERIVED / "observed_cumulative_conversion.csv",
     DERIVED / "dgp_validation.csv",
 ]
-ARTIFACT_PATHS = [HTML_PATH, JSON_PATH, README_PATH, *VISUAL_PATHS, *DERIVED_PATHS]
+ARTIFACT_PATHS = [HTML_PATH, JSON_PATH, README_PATH, FAVICON_PATH, *VISUAL_PATHS, *DERIVED_PATHS]
 
 
 @pytest.fixture(scope="module")
@@ -54,11 +55,16 @@ def test_build_outputs_exist_and_visuals_are_genuine(built: tuple[dict, str]) ->
         svg = path.read_text(encoding="utf-8")
         assert "<svg" in svg
         assert "Bayesian Growth Experiment Decision Framework" in svg
+    favicon = FAVICON_PATH.read_text(encoding="utf-8")
+    assert "Leon Lai monogram" in favicon
 
 
 def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -> None:
     metrics, page = built
-    assert "Bayesian Growth Experiment Decision Framework" in page
+    assert "<title>Leon Lai · Bayesian Growth Experiment Portfolio</title>" in page
+    assert "LEON LAI · BAYESIAN GROWTH EXPERIMENT PORTFOLIO" in page
+    assert "Leon Lai</strong><small>Growth Analytics Portfolio" in page
+    assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in page
     assert "You do not have to wait 30 days to make the next move" in page
     assert "Act at D7 to D14" in page
     assert "The slow track feeds future calibration; it is not a launch dependency" in page
@@ -159,6 +165,7 @@ def test_public_links_and_asset_references_are_merge_safe(built: tuple[dict, str
     assert "github.com/leonlaiyc/coupon-experiment-decision-framework" in page
     assert "/blob/main/sql/build_experiment_analysis.sql" in page
     assert 'href="data/stakeholder_metrics.json"' in page
+    assert 'href="favicon.svg"' in page
     for visual in VISUAL_PATHS:
         assert f'src="assets/{visual.name}"' in page
 
