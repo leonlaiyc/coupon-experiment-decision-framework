@@ -23,7 +23,7 @@ main section{padding:64px 0;border-bottom:1px solid var(--line)}.section-head{ma
 <p class="lede">A repeatable simulated e-commerce system connecting sequential Bayesian reads, early behavioral risk screens, rolling economics, and the next experiment cycle.</p>
 <div class="chips"><span class="chip">Simulated deterministic data</span><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Bayesian experimentation</span><span class="chip">E-commerce growth analytics</span></div>
 <nav class="links" aria-label="Project links"><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework">GitHub</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="data/stakeholder_metrics.json">Stakeholder JSON</a></nav>
-<div class="hero-grid"><div class="hero-stat"><span>Current D30 posterior lift</span><strong>+11.97pp</strong></div><div class="hero-stat"><span>P(lift &gt; 1.0pp)</span><strong>100.0%</strong></div><div class="hero-stat"><span>D180 P(delta net &gt; 0)</span><strong>100.0%</strong></div></div></div></header>
+<div class="hero-grid"><div class="hero-stat"><span>Current D30 posterior lift</span><strong>+11.51pp</strong></div><div class="hero-stat"><span>P(lift &gt; 1.0pp)</span><strong>100.0%</strong></div><div class="hero-stat"><span>D180 P(delta net &gt; 0)</span><strong>100.0%</strong></div></div></div></header>
 <main>
 <section id="why"><div class="wrap"><div class="section-head"><div class="kicker">Why</div><h2>Conversion lift is not the final answer.</h2><p>A campaign can move the short-term target through different mechanisms. The framework separates short-term evidence, early risk, and mature value; it does not classify individuals into these mechanisms.</p></div><div class="grid-3">
 <div class="card mechanism"><strong>Genuine incremental demand</strong>Users who would not otherwise purchase within the measurement window.</div><div class="card mechanism"><strong>Pulled-forward demand</strong>Users who purchase now but may have purchased later anyway.</div><div class="card mechanism"><strong>Discount-dependent / weaker-value demand</strong>Users who respond to the offer without necessarily creating durable value.</div></div></div></section>
@@ -33,7 +33,7 @@ main section{padding:64px 0;border-bottom:1px solid var(--line)}.section-head{ma
             <h3>Broad Coupon</h3>
             <p>A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.</p>
             <dl><div><dt>Strategy</dt><dd>$10 first-purchase coupon across all eligible categories</dd></div>
-            <div><dt>D14 evidence</dt><dd>+8.24pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>D14 evidence</dt><dd>+6.77pp · P(&gt; practical) 100.0%</dd></div>
             <div><dt>Risk read</dt><dd>UNFAVORABLE</dd></div>
             <div><dt>Decision state</dt><dd>RISK-CONSTRAINED PROCEED</dd></div></dl>
             <p class="human"><strong>Human change:</strong> Test a lower-cost offer while the first cohort continues to mature.</p>
@@ -42,7 +42,7 @@ main section{padding:64px 0;border-bottom:1px solid var(--line)}.section-head{ma
             <h3>Offer Refinement</h3>
             <p>A smaller coupon can preserve practical conversion lift while reducing discount dependency.</p>
             <dl><div><dt>Strategy</dt><dd>$7 first-purchase coupon across all eligible categories</dd></div>
-            <div><dt>D14 evidence</dt><dd>+7.28pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>D14 evidence</dt><dd>+6.56pp · P(&gt; practical) 100.0%</dd></div>
             <div><dt>Risk read</dt><dd>UNFAVORABLE</dd></div>
             <div><dt>Decision state</dt><dd>RISK-CONSTRAINED PROCEED</dd></div></dl>
             <p class="human"><strong>Human change:</strong> Prioritize categories with the strongest available early evidence for a targeted follow-up.</p>
@@ -51,69 +51,69 @@ main section{padding:64px 0;border-bottom:1px solid var(--line)}.section-head{ma
             <h3>Targeting Refinement</h3>
             <p>A targeted $7 offer can concentrate learning in categories prioritized from earlier available evidence.</p>
             <dl><div><dt>Strategy</dt><dd>$7 first-purchase coupon targeted to apparel and grocery</dd></div>
-            <div><dt>D14 evidence</dt><dd>+7.21pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>D14 evidence</dt><dd>+5.67pp · P(&gt; practical) 100.0%</dd></div>
             <div><dt>Risk read</dt><dd>MIXED / ACCEPTABLE</dd></div>
             <div><dt>Decision state</dt><dd>PROCEED CANDIDATE</dd></div></dl>
             <p class="human"><strong>Human change:</strong> Review selective rollout only if conversion evidence and rolling economics support it.</p>
             </article></div></div></section>
 <section id="snapshots"><div class="wrap"><div class="section-head"><div class="kicker">Bayesian decision snapshots</div><h2>EXP-003 first cleared the practical lift policy at D7</h2><p>Beta(1,1) priors are updated independently for each experiment. The 1.0pp practical threshold is an editable simulated business policy—not a universal cutoff.</p></div><figure><img src="assets/chart_01_bayesian_effectiveness.svg" alt="Sequential posterior conversion lift and credible intervals at D7, D14, D21, and D30."></figure><div class="metrics-grid"><div class="mini-card"><span>D7</span>
-        <strong>+3.55pp</strong>
-        <small>95% CrI +2.34pp to +4.76pp</small>
+        <strong>+3.84pp</strong>
+        <small>95% CrI +2.64pp to +5.05pp</small>
         <small>P(lift &gt; 0) 100.0%</small>
         <small>P(lift &gt; practical) 100.0%</small>
         <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D14</span>
-        <strong>+7.21pp</strong>
-        <small>95% CrI +5.54pp to +8.88pp</small>
+        <strong>+5.67pp</strong>
+        <small>95% CrI +4.05pp to +7.30pp</small>
         <small>P(lift &gt; 0) 100.0%</small>
         <small>P(lift &gt; practical) 100.0%</small>
         <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D21</span>
-        <strong>+9.47pp</strong>
-        <small>95% CrI +7.59pp to +11.37pp</small>
+        <strong>+8.31pp</strong>
+        <small>95% CrI +6.45pp to +10.18pp</small>
         <small>P(lift &gt; 0) 100.0%</small>
         <small>P(lift &gt; practical) 100.0%</small>
         <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D30</span>
-        <strong>+11.97pp</strong>
-        <small>95% CrI +9.90pp to +14.03pp</small>
+        <strong>+11.51pp</strong>
+        <small>95% CrI +9.47pp to +13.56pp</small>
         <small>P(lift &gt; 0) 100.0%</small>
         <small>P(lift &gt; practical) 100.0%</small>
         <em>PROCEED CANDIDATE</em></div></div></div></section>
 <section id="early-risk"><div class="wrap"><div class="card risk-panel"><div class="kicker">Early behavioral risk</div><h2>Risk context arrives before long-term economics mature.</h2><p><strong>Available from Day 14 · diagnostic, not long-term prediction.</strong> These screens prevent a promising conversion result from automatically becoming a broad rollout decision.</p><div class="risk-grid"><div><span>Quality flag</span><strong>mixed</strong><small>Treatment/control cohort mix</small></div><div><span>Discount dependency</span><strong>acceptable</strong><small>Symmetric behavioral proxy</small></div><div><span>Borrowed-risk flag</span><strong>mixed</strong><small>Purchaser-conditioned descriptive diagnostic, not causal</small></div></div></div></div></section>
 <section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Slow calibration clock</div><h2>EXP-003 mature net-revenue evidence is promising</h2><p>We do not wait until D180 to act. D180 is the final mature calibration checkpoint in this simulation, while provisional decisions and follow-up experiments occur earlier.</p></div><figure><img src="assets/chart_02_rolling_economics.svg" alt="Rolling Bayesian posterior change in net revenue per assigned user at D30, D60, D90, and D180."></figure><div class="metrics-grid"><div class="mini-card"><span>D30</span>
-        <strong>$+2.49</strong>
+        <strong>$+2.66</strong>
         <small>Net revenue / assigned user</small>
-        <small>95% CrI $+1.88 to $+3.11</small>
+        <small>95% CrI $+2.03 to $+3.30</small>
         <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D60</span>
-        <strong>$+3.72</strong>
+        <strong>$+4.20</strong>
         <small>Net revenue / assigned user</small>
-        <small>95% CrI $+2.51 to $+4.88</small>
+        <small>95% CrI $+3.02 to $+5.38</small>
         <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D90</span>
-        <strong>$+5.37</strong>
+        <strong>$+5.29</strong>
         <small>Net revenue / assigned user</small>
-        <small>95% CrI $+3.66 to $+7.11</small>
+        <small>95% CrI $+3.60 to $+7.02</small>
         <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D180</span>
-        <strong>$+9.15</strong>
+        <strong>$+7.93</strong>
         <small>Net revenue / assigned user</small>
-        <small>95% CrI $+6.02 to $+12.32</small>
+        <small>95% CrI $+4.83 to $+11.09</small>
         <em>P(delta &gt; 0) 100.0%</em></div></div><div class="two-clock"><div class="clock"><h3>Fast operating loop</h3><p>Launch → data quality → Bayesian update → early-risk screen → provisional decision → next experiment.</p><strong>Purpose: move quickly.</strong></div><div class="clock slow"><h3>Slow calibration loop</h3><p>D30 → D60 → D90 → D180 → evaluate whether early concerns aligned with durable value.</p><strong>Purpose: improve future decisions without blocking the fast loop.</strong></div></div></div></section>
 <section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Category learning</div><h2>EXP-002 category evidence informed the targeted follow-up</h2><p><strong>Early prioritization</strong> uses Bayesian conversion and diagnostics to choose the next test. <strong>Mature calibration</strong> adds rolling economics for future offer and rollout review. Neither automatically authorizes scale.</p></div><figure><img src="assets/chart_03_category_opportunity.svg" alt="Category posterior conversion and mature net-revenue evidence with credible intervals."><figcaption>Exploratory category evidence; Bayesian modeling does not remove multiplicity concerns.</figcaption></figure><div class="category-grid"><article class="category-card"><h3>Apparel</h3>
         <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 100.0%</p>
-        <p><strong>Mature calibration:</strong> D30 lift +15.58pp; D180 P(delta net &gt; 0) 91.9%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +12.34pp; D180 P(delta net &gt; 0) 97.8%</p>
         <p class="evidence">Strong conversion evidence; economics promising</p>
         <p class="action">Suggested action: Selective rollout candidate</p></article><article class="category-card"><h3>Beauty</h3>
-        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.9%</p>
-        <p><strong>Mature calibration:</strong> D30 lift +9.94pp; D180 P(delta net &gt; 0) 56.1%</p>
-        <p class="evidence">Strong conversion evidence; economics uncertain</p>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 82.0%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +7.73pp; D180 P(delta net &gt; 0) 11.4%</p>
+        <p class="evidence">Strong conversion evidence; economics non-positive</p>
         <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Electronics</h3>
-        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 97.7%</p>
-        <p><strong>Mature calibration:</strong> D30 lift +9.29pp; D180 P(delta net &gt; 0) 70.1%</p>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.3%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +8.08pp; D180 P(delta net &gt; 0) 73.4%</p>
         <p class="evidence">Strong conversion evidence; economics uncertain</p>
         <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Grocery</h3>
         <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 100.0%</p>
-        <p><strong>Mature calibration:</strong> D30 lift +9.82pp; D180 P(delta net &gt; 0) 29.7%</p>
-        <p class="evidence">Strong conversion evidence; economics uncertain</p>
-        <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Home</h3>
-        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.8%</p>
-        <p><strong>Mature calibration:</strong> D30 lift +10.44pp; D180 P(delta net &gt; 0) 75.7%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +15.48pp; D180 P(delta net &gt; 0) 95.7%</p>
+        <p class="evidence">Strong conversion evidence; economics promising</p>
+        <p class="action">Suggested action: Selective rollout candidate</p></article><article class="category-card"><h3>Home</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.4%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +10.63pp; D180 P(delta net &gt; 0) 48.5%</p>
         <p class="evidence">Strong conversion evidence; economics uncertain</p>
         <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article></div></div></section>
 <section id="data"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>One experiment-aware analytical spine.</h2><p>Distinct cohorts flow through normalized users, exposures, events, orders, and redemptions. Reusable DuckDB SQL produces horizon-specific assigned-user outputs across all experiments.</p></div><div class="pipeline">Scenario config → normalized raw tables → experiment-aware SQL → SQL/Python parity → Bayesian snapshots + rolling economics → learning ledger → stakeholder evidence</div></div></section>

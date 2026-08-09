@@ -39,13 +39,13 @@ instrumentation quality check.
 
 For EXP-003 at D30:
 
-- Posterior mean conversion lift: +11.97pp
-- 95% credible interval: +9.90pp to +14.03pp
+- Posterior mean conversion lift: +11.51pp
+- 95% credible interval: +9.47pp to +13.56pp
 - P(lift > practical threshold): 100.0%
 - Evidence state: **PROCEED CANDIDATE**
 
 At D180, posterior mean delta net revenue per assigned user is
-$+9.15, with P(delta > 0) of
+$+7.93, with P(delta > 0) of
 100.0%. Net revenue is not profit or ROI.
 
 ## Experiment program
