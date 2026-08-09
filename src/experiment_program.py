@@ -92,10 +92,6 @@ def simulate_experiment(
     shares /= shares.sum()
     primary_category = rng.choice(eligible_categories, size=n_users, p=shares)
 
-    # Category is fixed before randomized arm assignment.
-    group = rng.choice(["control", "treatment"], size=n_users, p=[0.5, 0.5])
-    coupon_received = (group == "treatment").astype(int)
-
     # Independent latent dimensions: response, timing, value quality, discount
     # sensitivity. No single persona bundles these mechanisms together.
     sure_share = float(dgp["sure_thing_share"])
@@ -137,6 +133,11 @@ def simulate_experiment(
     treatment_day[is_pulled_forward] = rng.integers(3, 22, size=int(is_pulled_forward.sum()))
     treatment_day[is_incremental] = rng.integers(4, 31, size=int(is_incremental.sum()))
 
+    # Randomized assignment is drawn only after category and both potential
+    # first-purchase outcomes exist. The observed outcome then selects exactly
+    # one potential path; the unassigned path remains validation-only.
+    group = rng.choice(["control", "treatment"], size=n_users, p=[0.5, 0.5])
+    coupon_received = (group == "treatment").astype(int)
     observed_day_values = np.where(group == "treatment", treatment_day, control_day)
     first_purchase_day_180d = _nullable_days(observed_day_values)
     made_first_purchase_30d = ((observed_day_values >= 1) & (observed_day_values <= 30)).astype(int)
