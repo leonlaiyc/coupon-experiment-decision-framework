@@ -1,67 +1,121 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coupon Experiment Decision Framework — Simulated Case Study</title>
-<meta name="description" content="A reproducible, simulated coupon experiment case study connecting early signals to mature economics.">
+<title>Bayesian Growth Experiment Decision Framework</title>
+<meta name="description" content="A simulated e-commerce growth experiment system connecting fast Bayesian decisions, early risk, and rolling economics.">
 <style>
-:root{--ink:#17243d;--muted:#607089;--paper:#f5f7fa;--card:#fff;--accent:#146b8c;--line:#dce3eb;--good:#16705a;--warn:#9a5b15}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
-a{color:#0b607f}a:focus-visible{outline:3px solid #d78920;outline-offset:3px}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
-header{background:#122038;color:#fff;padding:72px 0 64px}.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#a8d7e5;font-weight:700}
-h1{font-size:clamp(2.25rem,6vw,4.6rem);line-height:1.02;max-width:900px;margin:.25em 0}h2{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:0 0 .35em}h3{margin:.2em 0}
-.lede{font-size:1.15rem;max-width:780px;color:#d8e3ee}.hero-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:22px}.hero-links a{color:#b9e7f3;font-weight:700}.business-question{max-width:780px;margin-top:28px;padding:18px 20px;border-left:4px solid #6fc1d8;background:#1a2b45}.business-question strong{color:#a8d7e5;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem}.business-question p{margin:.35em 0 0;font-size:1.08rem}.hero-grid,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.hero-grid{margin-top:36px}
-.hero-stat{border-top:1px solid #4b5d76;padding-top:14px}.hero-stat strong{display:block;font-size:1.55rem}main section{padding:64px 0;border-bottom:1px solid var(--line)}
-.kicker{color:var(--accent);font-weight:700}.section-head{max-width:760px;margin-bottom:28px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 8px 30px rgba(23,36,61,.05)}
-.metric strong{font-size:1.7rem;display:block}.metric span,.note{color:var(--muted)}figure{margin:26px 0 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}figure img{display:block;width:100%;height:auto}figcaption{color:var(--muted);font-size:.9rem;padding:8px 8px 0}
-.risk{background:#eaf2f6;border-left:5px solid var(--accent)}.risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.risk-grid div{background:#fff;padding:14px;border-radius:9px}.risk-grid strong{display:block;font-size:1.35rem}.risk-decision{margin-top:18px;padding-top:16px;border-top:1px solid #bdd2dc}.risk-decision strong{display:block;font-size:1.1rem}.risk-decision p{margin:.35em 0 0}
-table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line)}thead th{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.status{font-size:.82rem;font-weight:700;color:var(--accent)}.interval{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
-.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:stage}.loop div{counter-increment:stage;background:#fff;border-top:4px solid var(--accent);padding:16px;border-radius:8px}.loop div:before{content:"0" counter(stage);font-weight:800;color:var(--accent)}
-.pipeline{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#122038;color:#e8eef5;padding:18px;border-radius:10px;overflow:auto}footer{padding:36px 0;color:var(--muted)}
-@media(max-width:760px){header{padding:52px 0}.hero-grid,.grid{grid-template-columns:1fr}main section{padding:48px 0}.risk-grid{grid-template-columns:1fr}.loop{grid-template-columns:1fr}th,td{white-space:nowrap}}
+:root{--ink:#17243d;--muted:#607089;--paper:#f4f7f9;--card:#fff;--teal:#146b8c;--green:#16705a;--amber:#9a5b15;--line:#dce3eb;--navy:#122038}
+*{box-sizing:border-box}html{scroll-behavior:smooth;overflow-x:hidden}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:hidden}
+a{color:#0b607f}a:focus-visible{outline:3px solid #d78920;outline-offset:3px}.wrap{width:min(1160px,calc(100% - 32px));margin:auto}
+header{background:var(--navy);color:white;padding:72px 0 58px}.eyebrow,.kicker,.meta{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#72c1d6}
+h1{font-size:clamp(2.35rem,6vw,4.9rem);line-height:1.02;max-width:980px;margin:.18em 0}h2{font-size:clamp(1.75rem,4vw,2.6rem);line-height:1.15;margin:0 0 .35em}h3{margin:.15em 0 .45em}.lede{font-size:1.18rem;max-width:820px;color:#d7e4ee}
+.chips,.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.chip{padding:7px 11px;border:1px solid #49617d;border-radius:999px;color:#d8e8f1;font-size:.84rem}.links a{color:#b9e7f3;font-weight:700;margin-right:14px}
+.hero-grid,.grid-3,.experiment-grid,.category-grid,.metrics-grid{display:grid;gap:16px}.hero-grid{grid-template-columns:repeat(3,1fr);margin-top:34px}.hero-stat{border-top:1px solid #4b5d76;padding-top:12px}.hero-stat strong{display:block;font-size:1.55rem}
+main section{padding:64px 0;border-bottom:1px solid var(--line)}.section-head{max-width:790px;margin-bottom:28px}.grid-3{grid-template-columns:repeat(3,1fr)}.card,.experiment-card,.category-card,.mini-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 28px rgba(23,36,61,.045)}
+.mechanism strong{display:block;color:var(--teal);margin-bottom:5px}figure{margin:24px 0 0;background:white;border:1px solid var(--line);border-radius:14px;padding:14px}figure img{display:block;width:100%;height:auto}figcaption,.note{color:var(--muted);font-size:.9rem;padding:8px 6px 0}
+.experiment-grid{grid-template-columns:repeat(3,1fr)}.experiment-card .meta{color:var(--teal)}dl{margin:16px 0}dl div{border-top:1px solid var(--line);padding:9px 0}dt{font-size:.75rem;text-transform:uppercase;color:var(--muted);font-weight:700}dd{margin:2px 0}.human{border-left:3px dashed var(--amber);padding-left:10px;color:#684616}
+.metrics-grid{grid-template-columns:repeat(4,1fr);margin-top:20px}.mini-card span{font-weight:800;color:var(--teal)}.mini-card strong{display:block;font-size:1.35rem;margin:.2em 0}.mini-card small,.mini-card em{display:block;color:var(--muted);font-size:.8rem;font-style:normal;margin-top:5px}.mini-card em{color:var(--amber);font-weight:800}
+.risk-panel{background:#eaf2f6;border-left:5px solid var(--teal)}.risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.risk-grid div{background:white;border-radius:9px;padding:14px}.risk-grid strong{display:block;font-size:1.25rem}.category-grid{grid-template-columns:repeat(3,1fr)}.category-card .evidence{font-weight:800}.category-card .action{color:var(--amber)}
+.two-clock{display:grid;grid-template-columns:1fr 1fr;gap:18px}.clock{padding:22px;border-radius:14px;background:white;border-top:5px solid var(--teal)}.clock.slow{border-color:var(--green)}.pipeline{font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--navy);color:#e8eef5;padding:18px;border-radius:10px;white-space:normal}footer{padding:36px 0;color:var(--muted)}
+@media(max-width:850px){.hero-grid,.experiment-grid,.category-grid{grid-template-columns:1fr}.grid-3,.metrics-grid{grid-template-columns:repeat(2,1fr)}.two-clock{grid-template-columns:1fr}}
+@media(max-width:520px){header{padding:48px 0}main section{padding:44px 0}.wrap{width:min(100% - 22px,1160px)}.grid-3,.metrics-grid,.risk-grid{grid-template-columns:1fr}figure{padding:8px}h1{font-size:2.3rem}}
 </style></head><body>
-<header><div class="wrap"><div class="eyebrow">Coupon Experiment Decision Framework</div><h1>From coupon lift to a defensible rollout decision.</h1>
-<p class="lede">A simulated, randomized e-commerce growth analytics case study connecting a Day-30 read to early customer-quality signals, mature unit economics, and calibrated decision guardrails.</p>
-<nav class="hero-links" aria-label="Project resources"><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework">GitHub repository</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/notebooks/coupon_experiment_walkthrough.ipynb">Analytical notebook</a></nav>
-<div class="business-question"><strong>Business question</strong><p>A coupon increases first purchase. Should it be scaled broadly, adjusted, or targeted selectively?</p></div>
-<div class="hero-grid"><div class="hero-stat"><span>Day-30 lift</span><strong>+5.11 pp</strong></div><div class="hero-stat"><span>Incremental net / user</span><strong>$-3.07</strong></div><div class="hero-stat"><span>Stage 4 decision</span><strong>Scale selectively / Adjust</strong></div></div></div></header>
-<main><section id="effectiveness"><div class="wrap"><div class="section-head"><div class="kicker">01 · Effectiveness</div><h2>Coupon increased Day-30 purchase conversion</h2><p>Intent-to-treat: every assigned user remains in the denominator.</p></div>
-<div class="grid"><div class="card metric"><span>Control</span><strong>18.5%</strong><span>n=4,923</span></div><div class="card metric"><span>Treatment</span><strong>23.6%</strong><span>n=5,077</span></div><div class="card metric"><span>95% lift interval</span><strong>+3.52 to +6.71</strong><span>percentage points</span></div></div>
-<figure><img src="assets/chart_01_effectiveness.svg" alt="Control and treatment Day-30 first-purchase rates with sample sizes and lift confidence interval."><figcaption>Two-proportion interval aligned to the Stage 4 primary-metric gate.</figcaption></figure></div></section>
-<section id="early-risk"><div class="wrap"><div class="card risk"><div class="kicker">02–03 · Day-30 risk read</div><h2>Early signals describe who responded.</h2><p><strong>No 180-day outcome is used here.</strong> These reads use early observable behavior and do not substitute for mature economics.</p>
-<div class="risk-grid"><div><span>High quality read</span><strong>32.2%</strong><small>Treatment users with a read</small></div><div><span>High borrowed-risk read</span><strong>42.5%</strong><small>Treatment purchasers with a read; descriptive, not causal</small></div><div><span>High discount dependency</span><strong>30.9%</strong><small>Treatment users with a read</small></div></div><div class="risk-decision"><span class="kicker">Available at Day 30</span><strong>Provisional recommendation: Scale selectively / Adjust</strong><p>Signals are mixed; target the stronger segments, keep a holdout, and monitor. Descriptive early-risk read only; review it with the decision framework and mature ITT economics before any rollout decision.</p></div></div></div></section>
-<section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Mature economics</div><h2>Mature net revenue effect remains uncertain</h2><p>At Day 180, revenue is summarized per assigned user—not per purchaser. Net revenue is not profit or ROI.</p></div>
-<div class="grid"><div class="card metric"><span>Control net / user</span><strong>$32.82</strong></div><div class="card metric"><span>Treatment net / user</span><strong>$29.75</strong></div><div class="card metric"><span>Bootstrap 95% CI</span><strong>$-6.31 to $0.19</strong><span>3,000 resamples · seed 20260809</span></div></div>
-<figure><img src="assets/chart_02_economics.svg" alt="Gross revenue, discount cost, and net revenue per assigned user by randomized arm."><figcaption>Nonparametric user bootstrap, resampled independently within randomized arm.</figcaption></figure></div></section>
-<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Allocation &amp; category opportunity</div><h2>No category yet clears both 95% confidence intervals</h2><p>Control 4,923 (49.2%) · Treatment 5,077 (50.8%)</p></div>
-<figure><img src="assets/chart_03_category_opportunity.svg" alt="Category conversion lift against incremental net revenue per assigned user, with zero reference lines."><figcaption>Colors encode suggested stakeholder action; evidence status remains separate and neither is an automated rule.</figcaption></figure>
-<div class="table-wrap"><table><thead><tr><th>Category</th><th>n control / treatment</th><th>Lift &amp; 95% CI</th><th>Incremental net / user &amp; 95% CI</th><th>Evidence status</th><th>Suggested stakeholder action</th></tr></thead><tbody><tr><th scope="row">Apparel</th>
-        <td>1,101 / 1,133</td>
-        <td>+6.82 pp<small class="interval">95% CI +3.45 to +10.20 pp</small></td>
-        <td>$-0.65<small class="interval">95% CI $-5.78 to $4.50</small></td>
-        <td>Conversion-positive; economics uncertain</td>
-        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Beauty</th>
-        <td>979 / 1,018</td>
-        <td>+2.09 pp<small class="interval">95% CI -1.46 to +5.65 pp</small></td>
-        <td>$-7.13<small class="interval">95% CI $-12.83 to $-1.34</small></td>
-        <td>Conversion uncertain; economics non-positive</td>
-        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Electronics</th>
-        <td>902 / 894</td>
-        <td>+5.18 pp<small class="interval">95% CI +1.53 to +8.84 pp</small></td>
-        <td>$-6.01<small class="interval">95% CI $-16.90 to $4.24</small></td>
-        <td>Conversion-positive; economics uncertain</td>
-        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Grocery</th>
-        <td>944 / 1,010</td>
-        <td>+6.17 pp<small class="interval">95% CI +2.50 to +9.85 pp</small></td>
-        <td>$2.10<small class="interval">95% CI $-2.80 to $6.94</small></td>
-        <td>Conversion-positive; economics uncertain</td>
-        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Home</th>
-        <td>997 / 1,022</td>
-        <td>+5.02 pp<small class="interval">95% CI +1.44 to +8.59 pp</small></td>
-        <td>$-3.26<small class="interval">95% CI $-11.08 to $4.68</small></td>
-        <td>Conversion-positive; economics uncertain</td>
-        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr></tbody></table></div>
-<p class="note"><strong>Exploratory:</strong> subgroup samples are smaller and intervals are not adjusted for multiple comparisons. These results prioritize follow-up targeting hypotheses; they do not establish definitive heterogeneous treatment effects. Keep a holdout and validate in another cycle before segment-level rollout.</p></div></section>
-<section id="decision-loop"><div class="wrap"><div class="section-head"><div class="kicker">Decision loop</div><h2>One structure, methods that can improve.</h2></div><div class="loop"><div><h3>Measurement Design</h3><p>Assignment, ITT outcome, guardrails.</p></div><div><h3>Early Signal Layer</h3><p>Observable engagement and intent.</p></div><div><h3>Early Read Model</h3><p>Transparent rule-based v1.</p></div><div><h3>Decision Mapping / Tree</h3><p>Green, Amber, Grey guardrails.</p></div><div><h3>Backtest &amp; Calibration Loop</h3><p>Compare reads with mature value.</p></div></div></div></section>
-<section id="data-sql"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>Rebuilt from raw events in one command.</h2><p>Inspect the <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">assigned-user SQL</a>, <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/category_experiment_readout.sql">category SQL</a>, <a href="data/stakeholder_metrics.json">machine-readable metrics</a>, and <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/data/simulated_coupon_experiment.csv">simulated canonical data</a>.</p></div>
-<div class="pipeline">py scripts/build_portfolio.py<br><br>Users + Experiment Exposures + Web Events + Orders + Coupon Redemptions<br>↓<br>DuckDB SQL Analysis Layer<br>↓<br>Assigned-user Experiment Dataset + SQL/Python Parity<br>↓<br>Python Statistical Analysis<br>↓<br>Stakeholder Decision Outputs → SVG + HTML</div></div></section>
-<section id="methodology"><div class="wrap"><div class="section-head"><div class="kicker">Methodology &amp; limitations</div><h2>Transparent by design.</h2><p>Effectiveness uses a two-proportion z read with an unpooled 95% lift interval. Mature net-revenue uncertainty uses the documented deterministic bootstrap. Decision lanes provide guardrails—not an automated lookup table.</p></div><ul><li>All results are illustrative and use seeded, deterministic simulated data.</li><li>Category comparisons use smaller subgroup samples, are exploratory, and are not adjusted for multiple comparisons; they do not establish definitive heterogeneous treatment effects.</li><li>The Stage 3 read is a transparent rule-based v1, not a causal or production model.</li><li>No individual LTV prediction is implemented.</li><li>Realized LTV at 180 days is the simplified net-revenue proxy defined by this framework.</li><li>Production use would require real instrumentation, rolling cohorts, a sustained holdout, and operational monitoring.</li></ul></div></section></main>
-<footer><div class="wrap">Coupon Experiment Decision Framework · illustrative simulated data only.</div></footer></body></html>
+<header><div class="wrap"><div class="eyebrow">Bayesian Growth Experiment Decision Framework</div><h1>Move fast without confusing conversion lift with durable value.</h1>
+<p class="lede">A repeatable simulated e-commerce system connecting sequential Bayesian reads, early behavioral risk screens, rolling economics, and the next experiment cycle.</p>
+<div class="chips"><span class="chip">Simulated deterministic data</span><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Bayesian experimentation</span><span class="chip">E-commerce growth analytics</span></div>
+<nav class="links" aria-label="Project links"><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework">GitHub</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="data/stakeholder_metrics.json">Stakeholder JSON</a></nav>
+<div class="hero-grid"><div class="hero-stat"><span>Current D30 posterior lift</span><strong>+11.97pp</strong></div><div class="hero-stat"><span>P(lift &gt; 1.0pp)</span><strong>100.0%</strong></div><div class="hero-stat"><span>D180 P(delta net &gt; 0)</span><strong>100.0%</strong></div></div></div></header>
+<main>
+<section id="why"><div class="wrap"><div class="section-head"><div class="kicker">Why</div><h2>Conversion lift is not the final answer.</h2><p>A campaign can move the short-term target through different mechanisms. The framework separates short-term evidence, early risk, and mature value; it does not classify individuals into these mechanisms.</p></div><div class="grid-3">
+<div class="card mechanism"><strong>Genuine incremental demand</strong>Users who would not otherwise purchase within the measurement window.</div><div class="card mechanism"><strong>Pulled-forward demand</strong>Users who purchase now but may have purchased later anyway.</div><div class="card mechanism"><strong>Discount-dependent / weaker-value demand</strong>Users who respond to the offer without necessarily creating durable value.</div></div></div></section>
+<section id="system"><div class="wrap"><div class="section-head"><div class="kicker">Decision architecture</div><h2>Computed evidence informs—people decide.</h2><p>Solid arrows are automated analytical transitions. Dashed arrows are stakeholder choices about offer design, targeting, and rollout. There is no automatic rollout.</p></div><figure><img src="assets/decision_loop.svg" alt="Closed-loop experiment decision architecture with fast Bayesian and slow economics lanes."><figcaption>Bayesian effect evidence drives the experiment state. SRM remains a separate randomization-integrity check.</figcaption></figure></div></section>
+<section id="iteration"><div class="wrap"><div class="section-head"><div class="kicker">Fast iteration</div><h2>The next experiment launches before the prior cohort reaches D180.</h2><p>New cohorts start with the same documented weak prior. Earlier results shape the human hypothesis—not the next posterior prior.</p></div><figure><img src="assets/experiment_iteration.svg" alt="Three overlapping experiment waves with background economics checkpoints."><figcaption>Long-term measurement continues in the background while experiments iterate in the foreground.</figcaption></figure><div class="experiment-grid"><article class="experiment-card">
+            <div class="meta">Iteration 1 · Launch calendar D0</div>
+            <h3>Broad Coupon</h3>
+            <p>A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.</p>
+            <dl><div><dt>Strategy</dt><dd>$10 first-purchase coupon across all eligible categories</dd></div>
+            <div><dt>D14 evidence</dt><dd>+8.24pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>Risk read</dt><dd>UNFAVORABLE</dd></div>
+            <div><dt>Decision state</dt><dd>RISK-CONSTRAINED PROCEED</dd></div></dl>
+            <p class="human"><strong>Human change:</strong> Test a lower-cost offer while the first cohort continues to mature.</p>
+            </article><article class="experiment-card">
+            <div class="meta">Iteration 2 · Launch calendar D15</div>
+            <h3>Offer Refinement</h3>
+            <p>A smaller coupon can preserve practical conversion lift while reducing discount dependency.</p>
+            <dl><div><dt>Strategy</dt><dd>$7 first-purchase coupon across all eligible categories</dd></div>
+            <div><dt>D14 evidence</dt><dd>+7.28pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>Risk read</dt><dd>UNFAVORABLE</dd></div>
+            <div><dt>Decision state</dt><dd>RISK-CONSTRAINED PROCEED</dd></div></dl>
+            <p class="human"><strong>Human change:</strong> Prioritize categories with the strongest available early evidence for a targeted follow-up.</p>
+            </article><article class="experiment-card">
+            <div class="meta">Iteration 3 · Launch calendar D30</div>
+            <h3>Targeting Refinement</h3>
+            <p>A targeted $7 offer can concentrate learning in categories prioritized from earlier available evidence.</p>
+            <dl><div><dt>Strategy</dt><dd>$7 first-purchase coupon targeted to apparel and grocery</dd></div>
+            <div><dt>D14 evidence</dt><dd>+7.21pp · P(&gt; practical) 100.0%</dd></div>
+            <div><dt>Risk read</dt><dd>MIXED / ACCEPTABLE</dd></div>
+            <div><dt>Decision state</dt><dd>PROCEED CANDIDATE</dd></div></dl>
+            <p class="human"><strong>Human change:</strong> Review selective rollout only if conversion evidence and rolling economics support it.</p>
+            </article></div></div></section>
+<section id="snapshots"><div class="wrap"><div class="section-head"><div class="kicker">Bayesian decision snapshots</div><h2>EXP-003 first cleared the practical lift policy at D7</h2><p>Beta(1,1) priors are updated independently for each experiment. The 1.0pp practical threshold is an editable simulated business policy—not a universal cutoff.</p></div><figure><img src="assets/chart_01_bayesian_effectiveness.svg" alt="Sequential posterior conversion lift and credible intervals at D7, D14, D21, and D30."></figure><div class="metrics-grid"><div class="mini-card"><span>D7</span>
+        <strong>+3.55pp</strong>
+        <small>95% CrI +2.34pp to +4.76pp</small>
+        <small>P(lift &gt; 0) 100.0%</small>
+        <small>P(lift &gt; practical) 100.0%</small>
+        <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D14</span>
+        <strong>+7.21pp</strong>
+        <small>95% CrI +5.54pp to +8.88pp</small>
+        <small>P(lift &gt; 0) 100.0%</small>
+        <small>P(lift &gt; practical) 100.0%</small>
+        <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D21</span>
+        <strong>+9.47pp</strong>
+        <small>95% CrI +7.59pp to +11.37pp</small>
+        <small>P(lift &gt; 0) 100.0%</small>
+        <small>P(lift &gt; practical) 100.0%</small>
+        <em>PROCEED CANDIDATE</em></div><div class="mini-card"><span>D30</span>
+        <strong>+11.97pp</strong>
+        <small>95% CrI +9.90pp to +14.03pp</small>
+        <small>P(lift &gt; 0) 100.0%</small>
+        <small>P(lift &gt; practical) 100.0%</small>
+        <em>PROCEED CANDIDATE</em></div></div></div></section>
+<section id="early-risk"><div class="wrap"><div class="card risk-panel"><div class="kicker">Early behavioral risk</div><h2>Risk context arrives before long-term economics mature.</h2><p><strong>Available from Day 14 · diagnostic, not long-term prediction.</strong> These screens prevent a promising conversion result from automatically becoming a broad rollout decision.</p><div class="risk-grid"><div><span>Quality flag</span><strong>mixed</strong><small>Treatment/control cohort mix</small></div><div><span>Discount dependency</span><strong>acceptable</strong><small>Symmetric behavioral proxy</small></div><div><span>Borrowed-risk flag</span><strong>mixed</strong><small>Purchaser-conditioned descriptive diagnostic, not causal</small></div></div></div></div></section>
+<section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Slow calibration clock</div><h2>EXP-003 mature net-revenue evidence is promising</h2><p>We do not wait until D180 to act. D180 is the final mature calibration checkpoint in this simulation, while provisional decisions and follow-up experiments occur earlier.</p></div><figure><img src="assets/chart_02_rolling_economics.svg" alt="Rolling Bayesian posterior change in net revenue per assigned user at D30, D60, D90, and D180."></figure><div class="metrics-grid"><div class="mini-card"><span>D30</span>
+        <strong>$+2.49</strong>
+        <small>Net revenue / assigned user</small>
+        <small>95% CrI $+1.88 to $+3.11</small>
+        <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D60</span>
+        <strong>$+3.72</strong>
+        <small>Net revenue / assigned user</small>
+        <small>95% CrI $+2.51 to $+4.88</small>
+        <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D90</span>
+        <strong>$+5.37</strong>
+        <small>Net revenue / assigned user</small>
+        <small>95% CrI $+3.66 to $+7.11</small>
+        <em>P(delta &gt; 0) 100.0%</em></div><div class="mini-card"><span>D180</span>
+        <strong>$+9.15</strong>
+        <small>Net revenue / assigned user</small>
+        <small>95% CrI $+6.02 to $+12.32</small>
+        <em>P(delta &gt; 0) 100.0%</em></div></div><div class="two-clock"><div class="clock"><h3>Fast operating loop</h3><p>Launch → data quality → Bayesian update → early-risk screen → provisional decision → next experiment.</p><strong>Purpose: move quickly.</strong></div><div class="clock slow"><h3>Slow calibration loop</h3><p>D30 → D60 → D90 → D180 → evaluate whether early concerns aligned with durable value.</p><strong>Purpose: improve future decisions without blocking the fast loop.</strong></div></div></div></section>
+<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Category learning</div><h2>EXP-002 category evidence informed the targeted follow-up</h2><p><strong>Early prioritization</strong> uses Bayesian conversion and diagnostics to choose the next test. <strong>Mature calibration</strong> adds rolling economics for future offer and rollout review. Neither automatically authorizes scale.</p></div><figure><img src="assets/chart_03_category_opportunity.svg" alt="Category posterior conversion and mature net-revenue evidence with credible intervals."><figcaption>Exploratory category evidence; Bayesian modeling does not remove multiplicity concerns.</figcaption></figure><div class="category-grid"><article class="category-card"><h3>Apparel</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 100.0%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +15.58pp; D180 P(delta net &gt; 0) 91.9%</p>
+        <p class="evidence">Strong conversion evidence; economics promising</p>
+        <p class="action">Suggested action: Selective rollout candidate</p></article><article class="category-card"><h3>Beauty</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.9%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +9.94pp; D180 P(delta net &gt; 0) 56.1%</p>
+        <p class="evidence">Strong conversion evidence; economics uncertain</p>
+        <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Electronics</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 97.7%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +9.29pp; D180 P(delta net &gt; 0) 70.1%</p>
+        <p class="evidence">Strong conversion evidence; economics uncertain</p>
+        <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Grocery</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 100.0%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +9.82pp; D180 P(delta net &gt; 0) 29.7%</p>
+        <p class="evidence">Strong conversion evidence; economics uncertain</p>
+        <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article><article class="category-card"><h3>Home</h3>
+        <p><strong>Early prioritization:</strong> D14 P(lift &gt; practical) 99.8%</p>
+        <p><strong>Mature calibration:</strong> D30 lift +10.44pp; D180 P(delta net &gt; 0) 75.7%</p>
+        <p class="evidence">Strong conversion evidence; economics uncertain</p>
+        <p class="action">Suggested action: Prioritize follow-up test / investigate offer economics</p></article></div></div></section>
+<section id="data"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>One experiment-aware analytical spine.</h2><p>Distinct cohorts flow through normalized users, exposures, events, orders, and redemptions. Reusable DuckDB SQL produces horizon-specific assigned-user outputs across all experiments.</p></div><div class="pipeline">Scenario config → normalized raw tables → experiment-aware SQL → SQL/Python parity → Bayesian snapshots + rolling economics → learning ledger → stakeholder evidence</div></div></section>
+<section id="method"><div class="wrap"><div class="section-head"><div class="kicker">Methodology &amp; limitations</div><h2>Transparent assumptions, explicit boundaries.</h2></div><ul><li>All cohorts and results are seeded, deterministic simulated data; no company or proprietary data is used.</li><li>Beta(1,1) priors and decision thresholds are illustrative configuration, not universal statistical standards.</li><li>Posterior probabilities depend on the model, prior, decision policy, and simulated batch-cohort design.</li><li>Early behavioral reads are provisional risk screens, not individual predictions or causal classifications.</li><li>The borrowed-risk arm comparison is purchaser-conditioned and descriptive, not a causal treatment effect.</li><li>Category evidence is exploratory and is not protected from multiplicity merely because inference is Bayesian.</li><li>Net revenue is gross revenue minus modeled discount cost; it is not profit, ROI, or contribution margin.</li><li>The multi-experiment sequence is a simulated operating scenario, not a production deployment claim.</li><li>Each materially different experiment starts from the same documented weak prior; posteriors are not silently carried forward.</li></ul></div></section>
+</main><footer><div class="wrap">Bayesian Growth Experiment Decision Framework · illustrative simulated data only.</div></footer></body></html>

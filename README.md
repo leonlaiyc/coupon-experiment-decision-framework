@@ -1,247 +1,111 @@
-# Growth Marketing Coupon Experiment Decision Framework
+# Bayesian Growth Experiment Decision Framework
 
-> A reproducible e-commerce marketing experimentation framework connecting
-> conversion lift, early customer-quality signals, long-term economics, and
-> category-level rollout decisions.
+A reproducible, simulated e-commerce experimentation system for making fast
+decisions without mistaking short-term conversion lift for durable value.
 
-*This is a generalized framework illustrated with simulated data. It does not
-reference any specific company or proprietary information.*
+## Business problem
 
-## Executive summary
+A coupon can increase short-term conversion through genuine incremental demand,
+pulled-forward demand, or discount-dependent behavior. This project therefore
+does not treat conversion lift as the final rollout answer and does not claim to
+identify individual users causally.
 
-### Business Question
+## Operating model
 
-A first-purchase coupon increases conversion. Should the business scale it
-broadly, adjust the offer, or target the next experiment selectively?
+The framework runs two clocks:
 
-### Analytical Approach
+- **Fast operating loop:** D7 / D14 / D21 / D30 Bayesian conversion updates,
+  Day-14 behavioral risk diagnostics, a provisional evidence state, and a human
+  decision about the next experiment.
+- **Slow calibration loop:** D30 / D60 / D90 / D180 Bayesian assigned-user
+  economics that test whether short-term decisions translated into durable value.
 
-The framework connects a randomized intention-to-treat effectiveness read with
-a Day-30 early-risk layer, mature 180-day economics per assigned user, and
-exploratory category allocation. DuckDB SQL rebuilds the analysis dataset from
-normalized users, exposure, web-event, order, and redemption tables; automated
-checks require SQL and Python metrics to agree.
+The slow loop does not block the fast loop. EXP-002 launches after EXP-001 D14,
+and EXP-003 launches after EXP-002 D14, while earlier cohorts continue maturing.
 
-<!-- GENERATED:EXECUTIVE_SUMMARY:START -->
-### Illustrative Result
+## Why Bayesian
 
-- Control: 4,923 users; 18.50% first-purchase rate.
-- Treatment: 5,077 users; 23.62% first-purchase rate.
-- Lift: +5.11pp (95% CI +3.52 to +6.71pp).
-- Incremental net revenue per assigned user: $-3.07
-  (bootstrap 95% CI $-6.31 to $0.19).
+Instead of centering the stakeholder decision on rejection of a null hypothesis,
+the primary engine estimates decision-relevant quantities such as
+`P(treatment > control)` and `P(lift > minimum practical lift)`.
 
-### Decision
+Each experiment starts with independent `Beta(1, 1)` priors. The illustrative
+policy requires at least 500 assigned users per arm and uses a configurable
+minimum practical lift of 1.0 percentage point. These are scenario settings,
+not universal statistical thresholds. SRM remains a separate randomization and
+instrumentation quality check.
 
-The coupon clears the initial effectiveness gate, but mature economics remain
-uncertain. The provisional Stage 4 recommendation is **Scale selectively / Adjust**: avoid broad
-rollout, investigate category-level allocation, and retain a randomized holdout.
-<!-- GENERATED:EXECUTIVE_SUMMARY:END -->
+## Current simulated output
 
-### Live Demo
+For EXP-003 at D30:
 
-[Open the one-page stakeholder case study](docs/index.html). To publish it,
-configure GitHub Pages to deploy from the repository's `/docs` folder.
+- Posterior mean conversion lift: +11.97pp
+- 95% credible interval: +9.90pp to +14.03pp
+- P(lift > practical threshold): 100.0%
+- Evidence state: **PROCEED CANDIDATE**
 
-## What this project demonstrates
+At D180, posterior mean delta net revenue per assigned user is
+$+9.15, with P(delta > 0) of
+100.0%. Net revenue is not profit or ROI.
 
-- A repeatable decision framework for evaluating coupon-driven first-purchase experiments before long-term LTV fully matures.
-- A way to separate headline lift from customer quality, discount dependency, and borrowed-demand risk.
-- An operating loop that turns early reads into scale / adjust / continue decisions, then updates the next experiment cycle after mature outcomes arrive.
+## Experiment program
 
-## The Problem
+| Experiment | Launch | Strategy | Evidence source for next design |
+|---|---:|---|---|
+| EXP-001 Broad Coupon | D0 | $10 broad offer | Its D14 evidence informs EXP-002 |
+| EXP-002 Offer Refinement | D15 | $7 broad offer | Its D14 evidence informs EXP-003 |
+| EXP-003 Targeting Refinement | D30 | $7 apparel + grocery offer | Ongoing selective-rollout review |
 
-When an e-commerce platform uses coupons to encourage new users to make their
-first purchase, the first question is whether the 30-day first-purchase rate
-increases. The harder follow-up is what that increase actually means.
+Prior results influence hypotheses and human choices, not the next experiment's
+prior. Temporal checks prevent a design from citing evidence unavailable at its
+launch time.
 
-A short-term lift can reflect very different realities:
+## Analytical architecture
 
-* **Real incremental demand:** users who would not have purchased within the target window without the coupon
-* **Borrowed demand:** purchases that would likely have happened later, pulled forward by the incentive
-* **Low-quality discount-driven users:** users who convert once because of the coupon but show weak repeat behavior afterward
+1. Scenario configuration and coherent potential first-purchase timing DGP
+2. Normalized users, experiment exposures, web events, orders, redemptions
+3. Reusable experiment-aware DuckDB SQL with horizon reconciliation
+4. Beta-Binomial sequential conversion posteriors
+5. Day-14 quality, discount-dependency, and purchaser-conditioned borrowed-risk diagnostics
+6. Bayesian bootstrap rolling economics using all assigned users
+7. Category evidence for next-test prioritization and mature calibration
+8. Auditable experiment learning ledger and generated stakeholder Demo
 
-In the first few weeks, these outcomes can look similar in the headline metric.
-The long-term truth only becomes clearer after LTV and repeat behavior mature.
-However, in a fast-moving experimentation environment, the decision to scale,
-adjust, or stop often has to be made before that data is fully available.
-
-This framework explores one angle: can early behavioral signals create a more
-defensible early read on customer quality and borrowed-demand risk, before
-long-term outcomes mature?
-
-The goal is not to replace LTV. The goal is to add an earlier layer of evidence,
-then use mature long-term outcomes later to calibrate the next experiment.
-
-## The Framework
-
-The framework breaks the problem into five stages. The structure is designed to
-stay consistent across experiments, while the method inside each stage can
-improve over time. For example, a simple rule-based read can later be upgraded
-to a statistical model or machine learning model without changing the overall
-decision flow.
-
-### Stage 1: Measurement Design
-
-Before analyzing results, design the experiment so it can answer a stronger
-question: not only whether the first-purchase rate increased, but what kind of
-value that increase may represent.
-
-This includes defining the primary metric, guardrail metrics, holdout logic,
-observation windows, and post-period tracking needed to assess incremental
-demand, customer quality, and borrowed-demand risk.
-
-### Stage 2: Early Signal Layer
-
-While long-term outcomes are still immature, collect early behavioral signals
-that may indicate customer quality and demand authenticity.
-
-Examples include repeat visits, browsing depth, cart behavior, category intent,
-and dependency on the discount itself.
-
-### Stage 3: Early Read Model
-
-Turn early signals into an initial read on customer quality and borrowed-demand
-risk.
-
-This stage is intentionally modular. Version 1 can use transparent rules. Later
-versions can use statistical models or machine learning while keeping the rest
-of the framework unchanged.
-
-### Stage 4: Decision Mapping
-
-Translate the early read into an actionable recommendation: scale, adjust, or
-stop.
-
-The output should make the reasoning explicit, including what supports the
-decision, what remains uncertain, and what should be monitored next.
-
-The decision logic uses three lanes:
-- **Green:** scale only when lift is supported by strong quality, low borrowed-risk read, and acceptable dependency.
-- **Amber:** adjust when lift exists but quality, borrowed-risk, or dependency signals are unfavorable.
-- **Grey:** use selective rollout or more measurement when evidence is mixed.
-
-The framework provides guardrails, not a lookup table that automates every business decision.
-
-### Stage 5: Backtest and Calibration Loop
-
-Once LTV and repeat behavior mature, compare the early read with actual long-term
-outcomes.
-
-This closes the loop. Signals that predicted durable value can be weighted more
-heavily in future experiments. Signals that failed can be adjusted, replaced, or
-removed. Over time, the framework becomes a learning system rather than a
-one-off analysis.
-
-## Framework Flow
-
-The structure stays fixed across experiments; the method inside each stage can
-improve over time. Stage 4 is where the flow branches into a decision, and
-Stage 5 feeds what it learns back into the next cycle.
-
-```
-Stage 1  Measurement Design
-   |  primary metric, guardrails, holdout, observation windows, post-period tracking
-   v
-Stage 2  Early Signal Layer
-   |  observable behaviour -> transparent derived signals (0-1 percentile scale)
-   v
-Stage 3  Early Read Model
-   |  signals -> high / medium / low reads (quality, borrowed risk, discount dependency)
-   v
-Stage 4  Decision Tree
-   |  Gate 0  data quality ----fail----> do not decide; fix instrumentation
-   |  Gate 1  primary lift ----none----> Stop / redesign offer
-   |  Gate 2  discount dependency (early risk proxy)
-   |  Gate 3  quality mix
-   |  Gate 4  borrowed-risk mix
-   |  Gate 5  combine --> Scale | Scale selectively / Adjust | Adjust | Continue | Stop
-   v
-Stage 5  Backtest, Calibration & Monitoring
-   |  5A backtest reads vs mature long-term outcomes
-   |  5B next-cycle operating update (stage-by-stage changes for the next cycle)
-   |  5C post-launch monitoring design (mode the framework would enter if scaled)
-   v
-Next experiment  (improved signals, gates, and targeting)
-```
-
-## Upgradability
-
-Stage 3 (the Early Read model) is intentionally modular. Version 1 is a
-transparent, rule-based read: every score is a simple, inspectable combination of
-observable signals. Because the rest of the framework depends only on the *read
-columns* Stage 3 emits (`quality_read`, `borrowed_risk_read`,
-`discount_dependency_read`), that rule-based v1 can later be replaced by a
-statistical model or a machine-learning model without changing Stages 1, 2, 4,
-or 5. The framework flow stays the same; only the method inside the stage
-improves.
-
-## How to Run
+## Run
 
 ```bash
-python -m venv .venv
-
 # macOS / Linux
-source .venv/bin/activate
-# Windows
-.venv\Scripts\activate
-
-pip install -r requirements.txt
 python scripts/build_portfolio.py
-python -m pytest
-```
 
-On Windows, use `py` instead of `python` if the Python launcher is configured:
-
-```powershell
+# Windows on the documented local environment
 py scripts/build_portfolio.py
-py -m pytest
+
+py -m pytest -q
 ```
 
-The build regenerates the canonical and normalized simulated data, executes the
-DuckDB SQL, enforces SQL/Python parity, runs the early-only Stage 2–4 path,
-calculates mature stakeholder metrics, and rebuilds every chart and the static
-portfolio page. The deeper notebook can then be opened separately:
+The build regenerates the simulated cohorts, normalized tables, SQL outputs,
+Bayesian artifacts, diagrams, charts, stakeholder JSON, Demo, and this summary.
 
-```bash
-jupyter notebook notebooks/coupon_experiment_walkthrough.ipynb
-```
+## Data and SQL
 
-## Data and SQL Layer
+- `sql/build_experiment_analysis.sql` reads normalized users, exposures, events,
+  orders, and redemptions and emits one row per assigned user per experiment.
+- `sql/category_experiment_readout.sql` reuses that assigned-user output.
+- SQL/Python parity covers experiment and arm counts, D7/D14/D21/D30 conversion,
+  D30/D60/D90/D180 economics, and category sample sizes.
 
-The analytical layer starts from five normalized simulated tables:
+## Critical limitations
 
-- `users`: signup date and pre-treatment primary-category affinity
-- `experiment_exposures`: randomized assignment and coupon exposure
-- `web_events`: visits, sessions, product views, carts, and discount-page views
-- `orders`: dated order-level gross revenue, discount cost, and net revenue
-- `coupon_redemptions`: coupon usage tied to the corresponding order
+- All data and the three-experiment operating sequence are deterministic simulation.
+- Priors, thresholds, DGP parameters, and business actions are illustrative.
+- Early behavioral signals are risk screens, not future-LTV predictions.
+- Borrowed-risk comparisons condition on purchasers and are descriptive, not causal.
+- Category analysis is exploratory and retains multiplicity concerns.
+- Bayesian probabilities depend on model and prior assumptions.
+- No individual causal classification, production deployment, profit, ROI, or
+  contribution-margin model is claimed.
 
-[`sql/build_experiment_analysis.sql`](sql/build_experiment_analysis.sql) rebuilds
-the assigned-user experiment dataset. [`sql/category_experiment_readout.sql`](sql/category_experiment_readout.sql)
-produces category metrics using all randomized users as the denominator. The
-portfolio build fails if key SQL and Python metrics disagree.
+## Demo
 
-## Scope and Limitations
-
-This is a portfolio project that demonstrates a repeatable decision framework, so
-its boundaries are stated explicitly by design:
-
-- This is **simulated** data, not production data. The results are illustrative.
-- The project demonstrates a repeatable **decision framework**, not a production
-  model.
-- Category comparisons are exploratory subgroup analysis with smaller samples
-  and multiple-comparison concerns; they prioritize follow-up experiments rather
-  than claim definitive heterogeneous treatment effects.
-- Net revenue is gross revenue minus discount cost in this simulation. It is not
-  profit, contribution margin, or ROI.
-- `realized_ltv_180d` is defined as `net_revenue_180d`, a simplified
-  realized-value proxy.
-- The current simulated dataset does not include post-purchase engagement
-  signals.
-- Post-launch monitoring requires rolling cohort data with fields such as
-  `period` and `strategy_version`; the current single snapshot does not have them.
-- Stage 3 is a transparent rule-based v1 and is intentionally replaceable.
-
-Before real deployment, this would require real data, rolling cohorts, and
-production metrics for validation.
+Open the generated [portfolio Demo](docs/index.html) or inspect the
+[stakeholder metrics](docs/data/stakeholder_metrics.json).

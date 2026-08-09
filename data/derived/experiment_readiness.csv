@@ -1,0 +1,4 @@
+experiment_id,readiness_status,summary
+EXP-001,READY,Data quality acceptable; all readiness checks pass.
+EXP-002,READY,Data quality acceptable; all readiness checks pass.
+EXP-003,READY,Data quality acceptable; all readiness checks pass.
