@@ -40,8 +40,8 @@ def _split_cents(total_cents: int, pieces: int) -> list[int]:
 def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Return normalized raw tables that reconcile exactly to ``canonical``.
 
-    ``order_day`` is measured since coupon exposure. First orders occur in days
-    1-30; all subsequent orders are explicitly placed in days 31-180. This
+    ``order_day`` is measured since coupon exposure. First orders can occur in
+    Days 1-30 or Days 31-180; repeat orders are placed in Days 31-180. This
     makes post-period order measurement a date-window query instead of a
     subtraction from a user-level purchase flag.
     """
@@ -95,7 +95,7 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
         for occurrence in range(count):
             order_day = (
-                int(row.days_to_first_purchase)
+                int(row.first_purchase_day_180d)
                 if occurrence == 0
                 else 31 + ((row.user_id * 37 + occurrence * 17) % 150)
             )
@@ -170,6 +170,16 @@ def reconciliation_summary(canonical: pd.DataFrame, tables: dict[str, pd.DataFra
         "redemption_count": len(redemptions) == int(canonical["coupon_used"].sum()),
         "post_period_order_count": int(orders["order_day"].between(31, 180).sum())
         == int(canonical["orders_31_180d"].sum()),
-        "post_period_days": bool(orders.loc[orders.groupby("user_id").cumcount() > 0, "order_day"].between(31, 180).all()),
+        "first_order_days": bool(
+            orders.loc[orders.groupby("user_id").cumcount() == 0]
+            .set_index("user_id")["order_day"]
+            .sort_index()
+            .equals(
+                canonical.loc[canonical["orders_180d"] > 0]
+                .set_index("user_id")["first_purchase_day_180d"]
+                .astype("int64")
+                .sort_index()
+            )
+        ),
     }
     return checks

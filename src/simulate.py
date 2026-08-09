@@ -68,6 +68,17 @@ FIRST_PURCHASE_RATE = {
     "lost_cause": {"control": 0.02, "treatment": 0.03},
 }
 
+# Conditional probability of a first purchase in Days 31-180 for users who did
+# not purchase by Day 30.  The pulled-forward persona has a lower late-purchase
+# probability in treatment than control: some demand that would otherwise
+# arrive after Day 30 has already been accelerated into the treatment arm's
+# Day-30 outcome.  These are mature outcomes and never enter Stages 1-4.
+LATE_FIRST_PURCHASE_RATE = {
+    "normal_timing": {"control": 0.20, "treatment": 0.20},
+    "pulled_forward": {"control": 0.55, "treatment": 0.25},
+    "no_purchase": {"control": 0.02, "treatment": 0.02},
+}
+
 
 def _by_value(value: np.ndarray, high: float, medium: float, discount: float, none: float) -> np.ndarray:
     """Map a value_type array onto per-user parameters via np.select."""
@@ -151,19 +162,41 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
     )
 
     # --- Long-term outcomes (180d) -----------------------------------------
-    # Extra orders beyond the first; pulled_forward treatment borrows future
-    # demand, so its post-period order rate is discounted at the group level
-    # while Poisson noise keeps individual outcomes varied.
+    # Draw genuine late first purchases separately for Day-30 non-purchasers.
+    # A dedicated deterministic stream keeps the established Day-30 experiment
+    # and existing purchaser outcomes unchanged when this mature path is added.
+    mature_rng = np.random.default_rng(seed + 180)
+    late_rate = np.array([LATE_FIRST_PURCHASE_RATE[t][g] for t, g in zip(timing, group, strict=True)])
+    eligible_late = made_first_purchase_30d == 0
+    made_first_purchase_31_180d = np.where(
+        eligible_late,
+        mature_rng.binomial(1, late_rate),
+        0,
+    )
+    late_first_day = mature_rng.integers(31, 181, size=n_users)
+    first_purchase_day_180d = pd.array(days_raw, dtype="Int64")
+    first_purchase_day_180d[eligible_late & (made_first_purchase_31_180d == 0)] = pd.NA
+    first_purchase_day_180d[eligible_late & (made_first_purchase_31_180d == 1)] = late_first_day[
+        eligible_late & (made_first_purchase_31_180d == 1)
+    ]
+
+    # Extra orders beyond an early first purchase; pulled_forward treatment
+    # also has a lower repeat-order rate after Day 30. Late first purchasers
+    # contribute their real first order to the post-period order count.
     lam_extra = _by_value(value, 3.5, 1.8, 0.5, 0.1)
     borrow = np.where(pulled_forward_treat, 0.45, 1.0)
     extra_orders = rng.poisson(lam_extra * borrow)
-    orders_180d = np.where(made_first_purchase_30d == 1, 1 + extra_orders, 0)
-    orders_31_180d = np.where(made_first_purchase_30d == 1, extra_orders, 0)
+    orders_31_180d = np.where(
+        made_first_purchase_30d == 1,
+        extra_orders,
+        made_first_purchase_31_180d,
+    )
+    orders_180d = made_first_purchase_30d + orders_31_180d
     repeat_purchase_180d = (orders_180d >= 2).astype(int)
 
     aov = _by_value(value, 60.0, 40.0, 30.0, 25.0) * aov_multiplier
     aov_user = np.maximum(5.0, rng.normal(aov, aov * 0.25))
-    gross_revenue_180d = np.where(made_first_purchase_30d == 1, orders_180d * aov_user, 0.0)
+    gross_revenue_180d = np.where(orders_180d > 0, orders_180d * aov_user, 0.0)
 
     # Discount cost = the coupon face value (treatment users who redeemed) plus
     # ongoing markdown that discount-driven users keep claiming over time.
@@ -194,6 +227,8 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
             "coupon_used": coupon_used,
             "coupon_face_value": coupon_face,
             # Long-term fields (observed after 180 days)
+            "made_first_purchase_31_180d": made_first_purchase_31_180d,
+            "first_purchase_day_180d": first_purchase_day_180d,
             "repeat_purchase_180d": repeat_purchase_180d,
             "orders_180d": orders_180d,
             "orders_31_180d": orders_31_180d,

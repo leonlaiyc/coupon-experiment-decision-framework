@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from src.simulate import CATEGORY_SCENARIOS, simulate
+from src.simulate import CATEGORY_SCENARIOS, SEED, simulate
 
 
 def test_simulation_is_deterministic_and_preserves_ltv_definition() -> None:
@@ -29,6 +30,14 @@ def test_categories_are_pre_treatment_and_randomized_across_arms() -> None:
     assert treatment_share_by_category.between(0.45, 0.55).all()
     assert (df["coupon_received"] == (df["group"] == "treatment").astype(int)).all()
 
+    # Reconstruct the first seeded draw: category is assigned before the arm
+    # draw and therefore cannot be inferred from any post-treatment behavior.
+    rng = np.random.default_rng(SEED)
+    names = np.array(list(CATEGORY_SCENARIOS))
+    shares = np.array([CATEGORY_SCENARIOS[name]["share"] for name in names])
+    expected_categories = rng.choice(names, size=len(df), p=shares)
+    assert np.array_equal(df["primary_category"].to_numpy(), expected_categories)
+
 
 def test_category_scenarios_change_outcomes_without_clean_separation() -> None:
     df = simulate()
@@ -51,3 +60,17 @@ def test_post_period_orders_are_explicit_and_reconcile() -> None:
         df["orders_180d"]
         == df["made_first_purchase_30d"] + df["orders_31_180d"]
     ).all()
+
+
+def test_day30_nonpurchasers_can_make_true_late_first_purchases_in_both_arms() -> None:
+    df = simulate()
+    late = df.loc[
+        (df["made_first_purchase_30d"] == 0)
+        & (df["made_first_purchase_31_180d"] == 1)
+    ]
+
+    assert set(late["group"]) == {"control", "treatment"}
+    assert (late.groupby("group").size() > 0).all()
+    assert late["days_to_first_purchase"].isna().all()
+    assert late["first_purchase_day_180d"].between(31, 180).all()
+    assert (late["orders_31_180d"] >= 1).all()

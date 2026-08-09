@@ -81,6 +81,15 @@ def test_raw_order_days_and_csv_outputs_are_deterministic(tmp_path: Path) -> Non
     expected_post_period = canonical.set_index("user_id")["orders_31_180d"]
     assert post_period_counts.equals(expected_post_period[expected_post_period.gt(0)])
     assert orders["order_day"].between(1, 180).all()
+    first_orders = orders.loc[orders.groupby("user_id").cumcount() == 0].set_index("user_id")
+    expected_first_days = canonical.loc[canonical["orders_180d"] > 0].set_index("user_id")[
+        "first_purchase_day_180d"
+    ]
+    pd.testing.assert_series_equal(
+        first_orders["order_day"].sort_index(),
+        expected_first_days.astype("int64").sort_index(),
+        check_names=False,
+    )
 
     first_dir = tmp_path / "first"
     second_dir = tmp_path / "second"
