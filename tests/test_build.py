@@ -59,14 +59,39 @@ def test_build_outputs_exist_and_visuals_are_genuine(built: tuple[dict, str]) ->
 def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -> None:
     metrics, page = built
     assert "Bayesian Growth Experiment Decision Framework" in page
-    assert "Conversion lift is not the final answer" in page
-    assert "Computed evidence informs—people decide" in page
-    assert "The next experiment launches before the prior cohort reaches D180" in page
-    assert "Fast operating loop" in page and "Slow calibration loop" in page
-    assert "D180 is the final mature calibration checkpoint" in page
+    assert "You do not have to wait 30 days to make the next move" in page
+    assert "Act at D7 to D14" in page
+    assert "The slow track feeds future calibration; it is not a launch dependency" in page
+    assert "known at that moment" in page
+    assert "The behavioral read does not veto a launch" in page
+    assert "It does not block today’s experiment decision" in page
+    assert "Recommended human action: narrowly scale EXP-003" in page
+    d180 = {
+        row["experiment_id"]: row
+        for row in metrics["rolling_economics"]
+        if row["horizon_day"] == 180
+    }
+    assert (
+        d180["EXP-001"]["net_credible_interval_low"]
+        <= 0
+        <= d180["EXP-001"]["net_credible_interval_high"]
+    )
+    assert (
+        d180["EXP-002"]["net_credible_interval_low"]
+        <= 0
+        <= d180["EXP-002"]["net_credible_interval_high"]
+    )
+    assert d180["EXP-003"]["net_credible_interval_low"] > 0
     assert EARLY_DISCLAIMER in page
-    assert "Purchaser-conditioned descriptive diagnostic, not causal" in page
+    assert "descriptive, not a causal treatment effect" in page
+    assert page.count("<strong>Decision supported:</strong>") == 5
+    assert page.index('id="fast-decision"') < page.index('id="iteration"')
+    assert page.index('id="iteration"') < page.index('id="risk-modifier"')
+    assert page.index('id="risk-modifier"') < page.index('id="economics"')
+    assert page.index('id="economics"') < page.index('id="method"')
     assert "p-value" not in page.lower()
+    assert "borrowed demand" not in page.lower()
+    assert "borrowed-risk" not in page.lower()
     assert metrics["selected_experiment_id"] in page
 
 
@@ -93,14 +118,14 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
 
 def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: tuple[dict, str]) -> None:
     metrics, page = built
-    assert "Solid arrows are automated analytical transitions" in page
-    assert "Dashed arrows are stakeholder choices" in page
+    assert "Solid arrows are automated evidence steps" in page
+    assert "Dashed arrows are human choices" in page
     assert "Suggested action:" in page
     for row in metrics["categories"]:
         assert row["evidence_status"]
         assert row["stakeholder_action"]
         assert row["stakeholder_action"] != "Scale"
-    assert "no automatic rollout" in page.lower()
+    assert "not automatic authorization" in page.lower()
 
 
 def test_public_outputs_exclude_latent_proprietary_and_local_paths(built: tuple[dict, str]) -> None:

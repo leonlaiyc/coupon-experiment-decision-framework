@@ -12,7 +12,7 @@ import pandas as pd
 from .build_visuals import chart_titles
 
 
-EARLY_DISCLAIMER = "Available from Day 14 · diagnostic, not long-term prediction"
+EARLY_DISCLAIMER = "Available from Day 14 - a confidence modifier, not a long-term prediction"
 
 
 def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
@@ -57,7 +57,7 @@ def build_metrics(
             "Beta(1,1) priors and decision thresholds are illustrative configuration, not universal statistical standards.",
             "Posterior probabilities depend on the model, prior, decision policy, and simulated batch-cohort design.",
             "Early behavioral reads are provisional risk screens, not individual predictions or causal classifications.",
-            "The borrowed-risk arm comparison is purchaser-conditioned and descriptive, not a causal treatment effect.",
+            "The timing-pattern comparison among purchasers is descriptive, not a causal treatment effect.",
             "Category evidence is exploratory and is not protected from multiplicity merely because inference is Bayesian.",
             "Net revenue is gross revenue minus modeled discount cost; it is not profit, ROI, or contribution margin.",
             "The multi-experiment sequence is a simulated operating scenario, not a production deployment claim.",
@@ -85,19 +85,81 @@ def _money(value: float) -> str:
     return f"${value:+,.2f}"
 
 
+def _plain_decision_state(state: str) -> str:
+    return {
+        "PROCEED CANDIDATE": "Proceed candidate",
+        "RISK-CONSTRAINED PROCEED": "Proceed with limited scope",
+        "CONTINUE COLLECTING": "Keep collecting",
+        "FUTILITY / STOP CANDIDATE": "Futile / stop candidate",
+    }.get(state, state.title())
+
+
 def render_html(metrics: dict[str, Any]) -> str:
     selected = metrics["selected_experiment_id"]
     category_source = metrics["selected_category_experiment_id"]
     registry = sorted(metrics["registry"], key=lambda row: row["iteration"])
     snapshots = metrics["snapshots"]
     selected_snapshots = [row for row in snapshots if row["experiment_id"] == selected]
-    selected_latest = next(row for row in selected_snapshots if row["snapshot_day"] == 30)
     early_by_id = {row["experiment_id"]: row for row in metrics["early_diagnostics"]}
-    selected_early = early_by_id[selected]
     selected_economics = [
         row for row in metrics["rolling_economics"] if row["experiment_id"] == selected
     ]
-    mature = next(row for row in selected_economics if row["horizon_day"] == 180)
+
+    snapshots_by_key = {
+        (row["experiment_id"], row["snapshot_day"]): row for row in snapshots
+    }
+    d7_proceed_count = sum(
+        snapshots_by_key[(row["experiment_id"], 7)]["decision_state"]
+        == "PROCEED CANDIDATE"
+        for row in registry
+    )
+    d14_limited_count = sum(
+        snapshots_by_key[(row["experiment_id"], 14)]["decision_state"]
+        == "RISK-CONSTRAINED PROCEED"
+        for row in registry
+    )
+
+    fast_decision_cards = []
+    risk_modifier_cards = []
+    durability_cards = []
+    for row in registry:
+        experiment_id = row["experiment_id"]
+        d7 = snapshots_by_key[(experiment_id, 7)]
+        d14 = snapshots_by_key[(experiment_id, 14)]
+        early = early_by_id[experiment_id]
+        d180 = next(
+            item
+            for item in metrics["rolling_economics"]
+            if item["experiment_id"] == experiment_id and item["horizon_day"] == 180
+        )
+        fast_decision_cards.append(
+            f"""<article class="fast-card"><div class="meta">{experiment_id} · {html.escape(row['experiment_name'])}</div>
+            <h3>{html.escape(_plain_decision_state(d14['decision_state']))}</h3>
+            <div class="fast-read"><span>D7</span><strong>{_pp(d7['posterior_mean_lift_pp'])}</strong><small>P(meaningful lift) {_pct(d7['prob_lift_gt_practical'])}</small></div>
+            <div class="fast-read"><span>D14</span><strong>{_pp(d14['posterior_mean_lift_pp'])}</strong><small>P(meaningful lift) {_pct(d14['prob_lift_gt_practical'])}</small></div>
+            <p><strong>Decision available by D14:</strong> {html.escape(_plain_decision_state(d14['decision_state']))}.</p></article>"""
+        )
+        scope = (
+            "Keep the next move narrow while the broad offer matures."
+            if d14["decision_state"] == "RISK-CONSTRAINED PROCEED"
+            else "The early read does not require an added scope restriction."
+        )
+        risk_modifier_cards.append(
+            f"""<article class="risk-card"><div class="meta">{experiment_id} · D14 modifier</div>
+            <h3>{html.escape(_plain_decision_state(d14['decision_state']))}</h3>
+            <p>Customer-quality pattern: <strong>{html.escape(early['quality_flag'])}</strong><br>
+            Discount dependence: <strong>{html.escape(early['discount_dependency_flag'])}</strong><br>
+            Purchase-timing caution: <strong>{html.escape(early['borrowed_risk_flag'])}</strong></p>
+            <p class="scope"><strong>Scope implication:</strong> {scope}</p></article>"""
+        )
+        durable = d180["net_credible_interval_low"] > 0
+        durability_cards.append(
+            f"""<article class="durability-card {'held' if durable else 'uncertain'}"><div class="meta">{experiment_id} · background result</div>
+            <h3>{'Held up' if durable else 'Durable economics not established'}</h3>
+            <p><strong>{_money(d180['delta_net_revenue_per_user'])}</strong> net revenue / assigned user</p>
+            <p>95% credible interval {_money(d180['net_credible_interval_low'])} to {_money(d180['net_credible_interval_high'])}</p>
+            <p class="action"><strong>Human action:</strong> {'Scale the targeted design narrowly.' if durable else 'Do not broadly scale this design.'}</p></article>"""
+        )
 
     experiment_cards = []
     for row in registry:
@@ -116,7 +178,8 @@ def render_html(metrics: dict[str, Any]) -> str:
             <dl><div><dt>Strategy</dt><dd>{html.escape(row['treatment_description'])}</dd></div>
             <div><dt>D{row['early_decision_day']} evidence</dt><dd>{_pp(decisive['posterior_mean_lift_pp'])} · P(&gt; practical) {_pct(decisive['prob_lift_gt_practical'])}</dd></div>
             <div><dt>Risk read</dt><dd>{html.escape(decisive['early_risk_status'])}</dd></div>
-            <div><dt>Decision state</dt><dd>{html.escape(decisive['decision_state'])}</dd></div></dl>
+            <div><dt>Decision state</dt><dd>{html.escape(_plain_decision_state(decisive['decision_state']))}</dd></div>
+            <div><dt>Known at launch</dt><dd>{'No prior experiment evidence' if not row['source_experiment_id'] else f"{row['source_experiment_id']} evidence through D{int(row['source_snapshot_day'])} only"}</dd></div></dl>
             <p class="human"><strong>Human change:</strong> {html.escape(row['human_decision'])}</p>
             </article>"""
         )
@@ -164,32 +227,32 @@ a{{color:#0b607f}}a:focus-visible{{outline:3px solid #d78920;outline-offset:3px}
 header{{background:var(--navy);color:white;padding:72px 0 58px}}.eyebrow,.kicker,.meta{{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#72c1d6}}
 h1{{font-size:clamp(2.35rem,6vw,4.9rem);line-height:1.02;max-width:980px;margin:.18em 0}}h2{{font-size:clamp(1.75rem,4vw,2.6rem);line-height:1.15;margin:0 0 .35em}}h3{{margin:.15em 0 .45em}}.lede{{font-size:1.18rem;max-width:820px;color:#d7e4ee}}
 .chips,.links{{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}}.chip{{padding:7px 11px;border:1px solid #49617d;border-radius:999px;color:#d8e8f1;font-size:.84rem}}.links a{{color:#b9e7f3;font-weight:700;margin-right:14px}}
-.hero-grid,.grid-3,.experiment-grid,.category-grid,.metrics-grid{{display:grid;gap:16px}}.hero-grid{{grid-template-columns:repeat(3,1fr);margin-top:34px}}.hero-stat{{border-top:1px solid #4b5d76;padding-top:12px}}.hero-stat strong{{display:block;font-size:1.55rem}}
+.hero-grid,.grid-3,.experiment-grid,.category-grid,.metrics-grid,.fast-grid,.risk-modifier-grid,.durability-grid{{display:grid;gap:16px}}.hero-grid{{grid-template-columns:repeat(3,1fr);margin-top:34px}}.hero-stat{{border-top:1px solid #4b5d76;padding-top:12px}}.hero-stat strong{{display:block;font-size:1.55rem}}
 main section{{padding:64px 0;border-bottom:1px solid var(--line)}}.section-head{{max-width:790px;margin-bottom:28px}}.grid-3{{grid-template-columns:repeat(3,1fr)}}.card,.experiment-card,.category-card,.mini-card{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 28px rgba(23,36,61,.045)}}
 .mechanism strong{{display:block;color:var(--teal);margin-bottom:5px}}figure{{margin:24px 0 0;background:white;border:1px solid var(--line);border-radius:14px;padding:14px}}figure img{{display:block;width:100%;height:auto}}figcaption,.note{{color:var(--muted);font-size:.9rem;padding:8px 6px 0}}
+.fast-grid,.risk-modifier-grid,.durability-grid{{grid-template-columns:repeat(3,1fr)}}.fast-card,.risk-card,.durability-card{{background:white;border:1px solid var(--line);border-radius:14px;padding:20px}}.fast-card h3,.risk-card h3{{color:var(--teal)}}.fast-read{{display:grid;grid-template-columns:auto 1fr;column-gap:12px;border-top:1px solid var(--line);padding:10px 0}}.fast-read span{{font-weight:800;color:var(--teal)}}.fast-read small{{grid-column:2;color:var(--muted)}}
+.state-strip{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 26px}}.state-strip div{{background:#eaf2f6;border-radius:10px;padding:13px}}.state-strip strong{{display:block}}.scope{{border-left:3px dashed var(--amber);padding-left:10px}}.durability-card{{border-top:5px solid var(--amber)}}.durability-card.held{{border-top-color:var(--green)}}.durability-card .action{{color:#684616}}.finding{{background:var(--navy);color:white;border-radius:14px;padding:24px;margin:28px 0}}.finding h3{{font-size:1.45rem}}.finding p{{color:#d7e4ee}}
 .experiment-grid{{grid-template-columns:repeat(3,1fr)}}.experiment-card .meta{{color:var(--teal)}}dl{{margin:16px 0}}dl div{{border-top:1px solid var(--line);padding:9px 0}}dt{{font-size:.75rem;text-transform:uppercase;color:var(--muted);font-weight:700}}dd{{margin:2px 0}}.human{{border-left:3px dashed var(--amber);padding-left:10px;color:#684616}}
 .metrics-grid{{grid-template-columns:repeat(4,1fr);margin-top:20px}}.mini-card span{{font-weight:800;color:var(--teal)}}.mini-card strong{{display:block;font-size:1.35rem;margin:.2em 0}}.mini-card small,.mini-card em{{display:block;color:var(--muted);font-size:.8rem;font-style:normal;margin-top:5px}}.mini-card em{{color:var(--amber);font-weight:800}}
 .risk-panel{{background:#eaf2f6;border-left:5px solid var(--teal)}}.risk-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}}.risk-grid div{{background:white;border-radius:9px;padding:14px}}.risk-grid strong{{display:block;font-size:1.25rem}}.category-grid{{grid-template-columns:repeat(3,1fr)}}.category-card .evidence{{font-weight:800}}.category-card .action{{color:var(--amber)}}
 .two-clock{{display:grid;grid-template-columns:1fr 1fr;gap:18px}}.clock{{padding:22px;border-radius:14px;background:white;border-top:5px solid var(--teal)}}.clock.slow{{border-color:var(--green)}}.pipeline{{font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--navy);color:#e8eef5;padding:18px;border-radius:10px;white-space:normal}}footer{{padding:36px 0;color:var(--muted)}}
-@media(max-width:850px){{.hero-grid,.experiment-grid,.category-grid{{grid-template-columns:1fr}}.grid-3,.metrics-grid{{grid-template-columns:repeat(2,1fr)}}.two-clock{{grid-template-columns:1fr}}}}
-@media(max-width:520px){{header{{padding:48px 0}}main section{{padding:44px 0}}.wrap{{width:min(100% - 22px,1160px)}}.grid-3,.metrics-grid,.risk-grid{{grid-template-columns:1fr}}figure{{padding:8px}}h1{{font-size:2.3rem}}}}
+@media(max-width:850px){{.hero-grid,.experiment-grid,.category-grid,.fast-grid,.risk-modifier-grid,.durability-grid{{grid-template-columns:1fr}}.grid-3,.metrics-grid{{grid-template-columns:repeat(2,1fr)}}.two-clock{{grid-template-columns:1fr}}}}
+@media(max-width:520px){{header{{padding:48px 0}}main section{{padding:44px 0}}.wrap{{width:min(100% - 22px,1160px)}}.grid-3,.metrics-grid,.risk-grid,.state-strip{{grid-template-columns:1fr}}figure{{padding:8px}}h1{{font-size:2.3rem}}}}
 </style></head><body>
-<header><div class="wrap"><div class="eyebrow">Bayesian Growth Experiment Decision Framework</div><h1>Move fast without confusing conversion lift with durable value.</h1>
-<p class="lede">A repeatable simulated e-commerce system connecting sequential Bayesian reads, early behavioral risk screens, rolling economics, and the next experiment cycle.</p>
+<header><div class="wrap"><div class="eyebrow">Bayesian Growth Experiment Decision Framework</div><h1>You do not have to wait 30 days to make the next move.</h1>
+<p class="lede"><strong>By D7 to D14, the team gets an actionable decision state, how much to trust it, and the specific reason to keep the rollout narrow.</strong> Long-term economics continue in the background and sharpen the next fast decision.</p>
 <div class="chips"><span class="chip">Simulated deterministic data</span><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Bayesian experimentation</span><span class="chip">E-commerce growth analytics</span></div>
 <nav class="links" aria-label="Project links"><a href="{repository_url}">GitHub</a><a href="{repository_url}/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="data/stakeholder_metrics.json">Stakeholder JSON</a></nav>
-<div class="hero-grid"><div class="hero-stat"><span>Current D30 posterior lift</span><strong>{_pp(selected_latest['posterior_mean_lift_pp'])}</strong></div><div class="hero-stat"><span>P(lift &gt; {practical:.1f}pp)</span><strong>{_pct(selected_latest['prob_lift_gt_practical'])}</strong></div><div class="hero-stat"><span>D180 P(delta net &gt; 0)</span><strong>{_pct(mature['prob_net_revenue_gt_zero'])}</strong></div></div></div></header>
+<div class="hero-grid"><div class="hero-stat"><span>Actionable first read</span><strong>D7</strong></div><div class="hero-stat"><span>D7 proceed candidates</span><strong>{d7_proceed_count} of {len(registry)}</strong></div><div class="hero-stat"><span>D14 decisions narrowed by risk</span><strong>{d14_limited_count} of {len(registry)}</strong></div></div></div></header>
 <main>
-<section id="why"><div class="wrap"><div class="section-head"><div class="kicker">Why</div><h2>Conversion lift is not the final answer.</h2><p>A campaign can move the short-term target through different mechanisms. The framework separates short-term evidence, early risk, and mature value; it does not classify individuals into these mechanisms.</p></div><div class="grid-3">
-<div class="card mechanism"><strong>Genuine incremental demand</strong>Users who would not otherwise purchase within the measurement window.</div><div class="card mechanism"><strong>Pulled-forward demand</strong>Users who purchase now but may have purchased later anyway.</div><div class="card mechanism"><strong>Discount-dependent / weaker-value demand</strong>Users who respond to the offer without necessarily creating durable value.</div></div></div></section>
-<section id="system"><div class="wrap"><div class="section-head"><div class="kicker">Decision architecture</div><h2>Computed evidence informs—people decide.</h2><p>Solid arrows are automated analytical transitions. Dashed arrows are stakeholder choices about offer design, targeting, and rollout. There is no automatic rollout.</p></div><figure><img src="assets/decision_loop.svg" alt="Closed-loop experiment decision architecture with fast Bayesian and slow economics lanes."><figcaption>Bayesian effect evidence drives the experiment state. SRM remains a separate randomization-integrity check.</figcaption></figure></div></section>
-<section id="iteration"><div class="wrap"><div class="section-head"><div class="kicker">Fast iteration</div><h2>The next experiment launches before the prior cohort reaches D180.</h2><p>New cohorts start with the same documented weak prior. Earlier results shape the human hypothesis—not the next posterior prior.</p></div><figure><img src="assets/experiment_iteration.svg" alt="Three overlapping experiment waves with background economics checkpoints."><figcaption>Long-term measurement continues in the background while experiments iterate in the foreground.</figcaption></figure><div class="experiment-grid">{''.join(experiment_cards)}</div></div></section>
-<section id="snapshots"><div class="wrap"><div class="section-head"><div class="kicker">Bayesian decision snapshots</div><h2>{html.escape(metrics['chart_titles']['effectiveness'])}</h2><p>Beta(1,1) priors are updated independently for each experiment. The {practical:.1f}pp practical threshold is an editable simulated business policy—not a universal cutoff.</p></div><figure><img src="assets/chart_01_bayesian_effectiveness.svg" alt="Sequential posterior conversion lift and credible intervals at D7, D14, D21, and D30."></figure><div class="metrics-grid">{snapshot_cards}</div></div></section>
-<section id="early-risk"><div class="wrap"><div class="card risk-panel"><div class="kicker">Early behavioral risk</div><h2>Risk context arrives before long-term economics mature.</h2><p><strong>{EARLY_DISCLAIMER}.</strong> These screens prevent a promising conversion result from automatically becoming a broad rollout decision.</p><div class="risk-grid"><div><span>Quality flag</span><strong>{html.escape(selected_early['quality_flag'])}</strong><small>Treatment/control cohort mix</small></div><div><span>Discount dependency</span><strong>{html.escape(selected_early['discount_dependency_flag'])}</strong><small>Symmetric behavioral proxy</small></div><div><span>Borrowed-risk flag</span><strong>{html.escape(selected_early['borrowed_risk_flag'])}</strong><small>Purchaser-conditioned descriptive diagnostic, not causal</small></div></div></div></div></section>
-<section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Slow calibration clock</div><h2>{html.escape(metrics['chart_titles']['economics'])}</h2><p>We do not wait until D180 to act. D180 is the final mature calibration checkpoint in this simulation, while provisional decisions and follow-up experiments occur earlier.</p></div><figure><img src="assets/chart_02_rolling_economics.svg" alt="Rolling Bayesian posterior change in net revenue per assigned user at D30, D60, D90, and D180."></figure><div class="metrics-grid">{economics_cards}</div><div class="two-clock"><div class="clock"><h3>Fast operating loop</h3><p>Launch → data quality → Bayesian update → early-risk screen → provisional decision → next experiment.</p><strong>Purpose: move quickly.</strong></div><div class="clock slow"><h3>Slow calibration loop</h3><p>D30 → D60 → D90 → D180 → evaluate whether early concerns aligned with durable value.</p><strong>Purpose: improve future decisions without blocking the fast loop.</strong></div></div></div></section>
-<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Category learning</div><h2>{html.escape(metrics['chart_titles']['category'])}</h2><p><strong>Early prioritization</strong> uses Bayesian conversion and diagnostics to choose the next test. <strong>Mature calibration</strong> adds rolling economics for future offer and rollout review. Neither automatically authorizes scale.</p></div><figure><img src="assets/chart_03_category_opportunity.svg" alt="Category posterior conversion and mature net-revenue evidence with credible intervals."><figcaption>Exploratory category evidence; Bayesian modeling does not remove multiplicity concerns.</figcaption></figure><div class="category-grid">{category_cards}</div></div></section>
+<section id="fast-decision"><div class="wrap"><div class="section-head"><div class="kicker">1 · The fast decision</div><h2>Act at D7 to D14—not after a 30-day wait.</h2><p>The conversion read answers one practical question: is the offer promising enough to move, too uncertain to call, or unlikely to help?</p></div><div class="state-strip"><div><strong>Proceed candidate</strong>Evidence supports the next decision layer.</div><div><strong>Keep collecting</strong>The result is still too uncertain.</div><div><strong>Futile / stop candidate</strong>The chance of any positive lift is low.</div></div><div class="fast-grid">{''.join(fast_decision_cards)}</div><h3>{html.escape(metrics['chart_titles']['effectiveness'])}</h3><figure><img src="assets/chart_01_bayesian_effectiveness.svg" alt="Sequential conversion evidence available at D7, D14, D21, and D30."><figcaption><strong>Decision supported:</strong> proceed, keep collecting, or stop based on conversion evidence; the D14 modifier determines whether proceeding should stay limited in scope.</figcaption></figure><div class="metrics-grid">{snapshot_cards}</div></div></section>
+<section id="system"><div class="wrap"><div class="section-head"><div class="kicker">2 · Two clocks</div><h2>The fast track launches the next test while value keeps maturing underneath.</h2><p>Solid arrows are automated evidence steps. Dashed arrows are human choices about offer size, targeting, and rollout. The slow track feeds future calibration; it is not a launch dependency.</p></div><figure><img src="assets/decision_loop.svg" alt="Fast D7 and D14 decision track above a slower background economics calibration track."><figcaption><strong>Decision supported:</strong> when the team can launch the next experiment, what is computed automatically, and where human judgment changes the business intervention.</figcaption></figure></div></section>
+<section id="iteration"><div class="wrap"><div class="section-head"><div class="kicker">3 · Fast iteration in practice</div><h2>Three experiments launched on a roughly two-week cadence.</h2><p>EXP-002 launched at calendar D15 using only EXP-001 evidence through D14. EXP-003 launched at calendar D30 using only EXP-002 evidence through its D14 checkpoint. Later outcomes were not available to those choices.</p></div><figure><img src="assets/experiment_iteration.svg" alt="Three overlapping experiments with D14 evidence boundaries and background economics checkpoints."><figcaption><strong>Decision supported:</strong> launch timing for the next test, with the “known at that moment” boundary made explicit.</figcaption></figure><div class="experiment-grid">{''.join(experiment_cards)}</div></div></section>
+<section id="risk-modifier"><div class="wrap"><div class="section-head"><div class="kicker">4 · The D14 confidence modifier</div><h2>A promising result can proceed without pretending every conversion is durable.</h2><p><strong>{EARLY_DISCLAIMER}.</strong> The behavioral read does not veto a launch. It tells the team when to keep the scope limited because purchases may simply have happened earlier than they otherwise would, or because users appear unusually discount-dependent.</p></div><div class="grid-3"><div class="card mechanism"><strong>New demand</strong>Purchases unlikely to occur without the offer.</div><div class="card mechanism"><strong>Purchases shifted earlier</strong>Purchases that may have happened later anyway.</div><div class="card mechanism"><strong>Discount-dependent response</strong>Conversion that may not translate into durable customer value.</div></div><div class="risk-modifier-grid">{''.join(risk_modifier_cards)}</div><p class="note">The purchase-timing comparison is among purchasers and is descriptive, not a causal treatment effect or an individual label.</p></div></section>
+<section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">5 · Background calibration</div><h2>The later read tells us whether the fast signal deserved trust.</h2><p>It does not block today’s experiment decision. It improves the next decision by showing which early patterns translated into durable net revenue.</p></div><div class="finding"><h3>Headline finding</h3><p>EXP-001 and EXP-002 showed strong short-term conversion, but their D180 economic intervals still crossed zero. EXP-003—after narrowing the offer to apparel and grocery—held up on both conversion and net revenue.</p><strong>Recommended human action: narrowly scale EXP-003; do not broadly scale EXP-001 or EXP-002.</strong></div><div class="durability-grid">{''.join(durability_cards)}</div><h3>{html.escape(metrics['chart_titles']['economics'])}</h3><figure><img src="assets/chart_02_rolling_economics.svg" alt="Background net-revenue calibration at D30, D60, D90, and D180."><figcaption><strong>Decision supported:</strong> whether to broaden, keep narrow, or revise the offer in future cycles—not whether the next experiment may launch today.</figcaption></figure><div class="metrics-grid">{economics_cards}</div></div></section>
+<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">6 · Category action</div><h2>{html.escape(metrics['chart_titles']['category'])}</h2><p>At D14, category evidence prioritizes what to test next; that is why apparel and grocery became EXP-003. After value matures, the same view informs whether a narrow rollout should expand. It is exploratory evidence, not automatic authorization.</p></div><figure><img src="assets/chart_03_category_opportunity.svg" alt="Category evidence for next-test selection and later rollout review."><figcaption><strong>Decision supported:</strong> which categories deserve the next test now, and which deserve selective rollout review after economics mature.</figcaption></figure><div class="category-grid">{category_cards}</div></div></section>
 <section id="data"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>One experiment-aware analytical spine.</h2><p>Distinct cohorts flow through normalized users, exposures, events, orders, and redemptions. Reusable DuckDB SQL produces horizon-specific assigned-user outputs across all experiments.</p></div><div class="pipeline">Scenario config → normalized raw tables → experiment-aware SQL → SQL/Python parity → Bayesian snapshots + rolling economics → learning ledger → stakeholder evidence</div></div></section>
-<section id="method"><div class="wrap"><div class="section-head"><div class="kicker">Methodology &amp; limitations</div><h2>Transparent assumptions, explicit boundaries.</h2></div><ul>{limitations}</ul></div></section>
+<section id="method"><div class="wrap"><div class="section-head"><div class="kicker">Methods, validation &amp; limitations</div><h2>Credibility supports the decision story—it does not lead it.</h2><p>The primary decision engine uses independent Beta(1,1) priors, a configurable {practical:.1f}pp business threshold, normalized event-level SQL, and deterministic SQL/Python reconciliation. SRM remains a separate assignment-integrity check.</p></div><ul>{limitations}</ul></div></section>
 </main><footer><div class="wrap">Bayesian Growth Experiment Decision Framework · illustrative simulated data only.</div></footer></body></html>"""
 
 
