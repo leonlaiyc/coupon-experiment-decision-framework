@@ -245,11 +245,11 @@
   "early_diagnostics": [
     {
       "available_day": 14,
-      "borrowed_risk_flag": "high",
-      "borrowed_risk_read_control_high_share": 0.2990654206,
-      "borrowed_risk_read_control_n_purchasers": 428,
-      "borrowed_risk_read_treatment_high_share": 0.3518518519,
-      "borrowed_risk_read_treatment_n_purchasers": 810,
+      "borrowed_risk_flag": "mixed",
+      "borrowed_risk_read_control_high_share": 0.3164556962,
+      "borrowed_risk_read_control_n_purchasers": 237,
+      "borrowed_risk_read_treatment_high_share": 0.3431151242,
+      "borrowed_risk_read_treatment_n_purchasers": 443,
       "discount_dependency_flag": "elevated",
       "discount_dependency_read_control_high_share": 0.2734270415,
       "discount_dependency_read_treatment_high_share": 0.3944223108,
@@ -261,11 +261,11 @@
     },
     {
       "available_day": 14,
-      "borrowed_risk_flag": "high",
-      "borrowed_risk_read_control_high_share": 0.2975929978,
-      "borrowed_risk_read_control_n_purchasers": 457,
-      "borrowed_risk_read_treatment_high_share": 0.3543814433,
-      "borrowed_risk_read_treatment_n_purchasers": 776,
+      "borrowed_risk_flag": "mixed",
+      "borrowed_risk_read_control_high_share": 0.3187250996,
+      "borrowed_risk_read_control_n_purchasers": 251,
+      "borrowed_risk_read_treatment_high_share": 0.3431151242,
+      "borrowed_risk_read_treatment_n_purchasers": 443,
       "discount_dependency_flag": "elevated",
       "discount_dependency_read_control_high_share": 0.2737504138,
       "discount_dependency_read_treatment_high_share": 0.3376972138,
@@ -278,10 +278,10 @@
     {
       "available_day": 14,
       "borrowed_risk_flag": "mixed",
-      "borrowed_risk_read_control_high_share": 0.3486842105,
-      "borrowed_risk_read_control_n_purchasers": 456,
-      "borrowed_risk_read_treatment_high_share": 0.3252858958,
-      "borrowed_risk_read_treatment_n_purchasers": 787,
+      "borrowed_risk_read_control_high_share": 0.3085501859,
+      "borrowed_risk_read_control_n_purchasers": 269,
+      "borrowed_risk_read_treatment_high_share": 0.3503480278,
+      "borrowed_risk_read_treatment_n_purchasers": 431,
       "discount_dependency_flag": "acceptable",
       "discount_dependency_read_control_high_share": 0.3548599671,
       "discount_dependency_read_treatment_high_share": 0.3770657673,
@@ -311,7 +311,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.",
       "credible_interval_high_pp": 8.3799704261,
       "credible_interval_low_pp": 5.1840129726,
@@ -328,7 +328,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.",
       "credible_interval_high_pp": 12.259744008,
       "credible_interval_low_pp": 8.5286859531,
@@ -345,7 +345,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.",
       "credible_interval_high_pp": 14.568921427,
       "credible_interval_low_pp": 10.5484260673,
@@ -379,7 +379,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A smaller coupon can preserve practical conversion lift while reducing discount dependency.",
       "credible_interval_high_pp": 8.188929738,
       "credible_interval_low_pp": 4.9463674914,
@@ -396,7 +396,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A smaller coupon can preserve practical conversion lift while reducing discount dependency.",
       "credible_interval_high_pp": 10.5797639349,
       "credible_interval_low_pp": 6.8642431223,
@@ -413,7 +413,7 @@
       "stakeholder_action": "Human review: refine or launch the next experiment; no automatic rollout."
     },
     {
-      "borrowed_risk_flag": "high",
+      "borrowed_risk_flag": "mixed",
       "business_question": "A smaller coupon can preserve practical conversion lift while reducing discount dependency.",
       "credible_interval_high_pp": 12.9474446275,
       "credible_interval_low_pp": 8.8795344606,
