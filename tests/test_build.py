@@ -70,6 +70,17 @@ def test_page_has_required_disclosures_links_and_charts(built: tuple[dict, str])
     assert "/blob/main/sql/build_experiment_analysis.sql" in page
     assert "/blob/main/sql/category_experiment_readout.sql" in page
     assert "/blob/main/notebooks/coupon_experiment_walkthrough.ipynb" in page
+    assert "Business question" in page
+    assert "Available at Day 30" in page
+    assert metrics["early_risk"]["decision"] in page
+    assert metrics["early_risk"]["rationale"] in page
+    assert "definitive heterogeneous treatment effects" in page
+    assert "No individual LTV prediction" in page
+    assert "rolling cohorts" in page
+    assert "Users + Experiment Exposures + Web Events + Orders + Coupon Redemptions" in page
+    for category in metrics["categories"]:
+        assert f"{category['conversion_ci95_lower_pp']:+.2f}" in page
+        assert f"${category['net_revenue_ci95_lower']:,.2f}" in page
     for chart in CHART_PATHS:
         assert f'src="assets/{chart.name}"' in page
     for required_section in (

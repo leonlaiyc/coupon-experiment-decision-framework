@@ -201,9 +201,11 @@
   },
   "limitations": [
     "All results are illustrative and use seeded, deterministic simulated data.",
-    "Category comparisons are exploratory and are not adjusted for multiple comparisons.",
+    "Category comparisons use smaller subgroup samples, are exploratory, and are not adjusted for multiple comparisons; they do not establish definitive heterogeneous treatment effects.",
     "The Stage 3 read is a transparent rule-based v1, not a causal or production model.",
-    "Realized LTV at 180 days is the simplified net-revenue proxy defined by this framework."
+    "No individual LTV prediction is implemented.",
+    "Realized LTV at 180 days is the simplified net-revenue proxy defined by this framework.",
+    "Production use would require real instrumentation, rolling cohorts, a sustained holdout, and operational monitoring."
   ],
   "overall": {
     "ci95_lower": 0.03517045258986479,
