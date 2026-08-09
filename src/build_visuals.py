@@ -23,10 +23,10 @@ NEGATIVE = "#a23b3b"
 GRID = "#dce3eb"
 STATUS_COLORS = {
     "Scale candidate": "#16705a",
-    "Adjust/investigate economics": "#b46a18",
-    "Value-positive/conversion uncertain": "#146b8c",
+    "Continue measurement / investigate offer economics": "#b46a18",
+    "Continue measurement / investigate conversion": "#146b8c",
     "Continue measurement": "#6b7280",
-    "Stop/redesign": "#a23b3b",
+    "Stop / redesign candidate": "#a23b3b",
 }
 
 
@@ -49,14 +49,14 @@ def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
         economics = "Mature net revenue effect remains uncertain"
 
     categories = metrics["categories"]
-    scale_count = sum(row["status"] == "Scale candidate" for row in categories)
-    stop_count = sum(row["status"] == "Stop/redesign" for row in categories)
-    if stop_count:
-        category = "Category results include stop/redesign signals"
-    elif scale_count:
+    scale_count = sum(
+        row["conversion_ci95_lower_pp"] > 0 and row["net_revenue_ci95_lower"] > 0
+        for row in categories
+    )
+    if scale_count:
         category = f"{scale_count} of {len(categories)} categories are scale candidates"
     else:
-        category = "Category results remain exploratory"
+        category = "No category yet clears both conversion and economics gates"
     return {"effectiveness": effectiveness, "economics": economics, "category": category}
 
 
@@ -161,7 +161,7 @@ def build_category_chart(metrics: dict[str, Any], path: Path) -> None:
     ax.axhline(0, color=GRID, linewidth=1.2, zorder=0)
     ax.axvline(0, color=GRID, linewidth=1.2, zorder=0)
     for index, row in enumerate(categories):
-        color = STATUS_COLORS[row["status"]]
+        color = STATUS_COLORS[row["stakeholder_action"]]
         ax.scatter(
             row["conversion_lift_pp"],
             row["incremental_net_revenue_per_user"],

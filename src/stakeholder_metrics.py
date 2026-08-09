@@ -265,26 +265,31 @@ def summarize_mature_economics(
     return {"by_arm": by_arm, "incremental": incremental, "net_revenue_bootstrap": uncertainty}
 
 
-def _category_status(
+def _category_evidence_action(
     conversion_lower_pp: float,
     conversion_upper_pp: float,
     economics_lower: float,
     economics_upper: float,
-) -> str:
-    """Map paired confidence intervals to a cautious decision-support label."""
+) -> tuple[str, str]:
+    """Separate interval evidence from the cautious stakeholder action."""
     conversion_positive = conversion_lower_pp > 0
     conversion_uncertain = conversion_lower_pp <= 0 < conversion_upper_pp
     economics_positive = economics_lower > 0
     economics_nonpositive = economics_upper <= 0
     if conversion_positive and economics_positive:
-        return "Scale candidate"
+        return "Conversion-positive; economics-positive", "Scale candidate"
     if conversion_positive:
-        return "Adjust/investigate economics"
+        evidence = (
+            "Conversion-positive; economics non-positive"
+            if economics_nonpositive
+            else "Conversion-positive; economics uncertain"
+        )
+        return evidence, "Continue measurement / investigate offer economics"
     if economics_positive and conversion_uncertain:
-        return "Value-positive/conversion uncertain"
+        return "Economics-positive; conversion uncertain", "Continue measurement / investigate conversion"
     if conversion_upper_pp <= 0 and economics_nonpositive:
-        return "Stop/redesign"
-    return "Continue measurement"
+        return "Conversion non-positive; economics non-positive", "Stop / redesign candidate"
+    return "Conversion and economics uncertain", "Continue measurement"
 
 
 def summarize_category_readouts(
@@ -301,8 +306,8 @@ def summarize_category_readouts(
 ) -> pd.DataFrame:
     """Return category-specific ITT conversion and mature net-revenue readouts.
 
-    Every category must contain both arms.  Statuses are cautious decision
-    support labels, not automatic rollout instructions.
+    Every category must contain both arms. Evidence labels are kept separate
+    from suggested stakeholder actions; neither is an automatic rollout rule.
     """
     _require_columns(assigned, [category_col, group_col, outcome_col])
     _validate_arms(assigned, group_col)
@@ -338,11 +343,13 @@ def summarize_category_readouts(
             "net_revenue_ci95_lower": economics["ci95_lower"],
             "net_revenue_ci95_upper": economics["ci95_upper"],
         }
-        row["status"] = _category_status(
+        evidence_status, stakeholder_action = _category_evidence_action(
             float(row["conversion_ci95_lower_pp"]),
             float(row["conversion_ci95_upper_pp"]),
             float(row["net_revenue_ci95_lower"]),
             float(row["net_revenue_ci95_upper"]),
         )
+        row["evidence_status"] = evidence_status
+        row["stakeholder_action"] = stakeholder_action
         rows.append(row)
     return pd.DataFrame(rows)

@@ -102,41 +102,42 @@ def test_category_readouts_require_both_arms_per_category() -> None:
         summarize_category_readouts(frame, iterations=20)
 
 
-def test_category_readouts_have_sane_intervals_and_exact_status_mapping() -> None:
+def test_category_readouts_have_sane_intervals_and_separate_evidence_from_action() -> None:
     result = summarize_category_readouts(_assigned_frame(), iterations=100, seed=13)
 
     assert set(result["primary_category"]) == {"a", "b"}
     assert (result["n_control"] > 0).all() and (result["n_treatment"] > 0).all()
     assert (result["conversion_ci95_lower_pp"] <= result["conversion_lift_pp"]).all()
     assert (result["conversion_lift_pp"] <= result["conversion_ci95_upper_pp"]).all()
-    assert set(result["status"]).issubset(
+    assert set(result["stakeholder_action"]).issubset(
         {
             "Scale candidate",
-            "Adjust/investigate economics",
-            "Value-positive/conversion uncertain",
+            "Continue measurement / investigate offer economics",
+            "Continue measurement / investigate conversion",
             "Continue measurement",
-            "Stop/redesign",
+            "Stop / redesign candidate",
         }
     )
+    assert result["evidence_status"].str.len().gt(0).all()
 
 
 @pytest.mark.parametrize(
     ("conversion_lower", "conversion_upper", "economics_lower", "economics_upper", "expected"),
     [
-        (1, 3, 2, 5, "Scale candidate"),
-        (1, 3, -2, 1, "Adjust/investigate economics"),
-        (-1, 3, 2, 5, "Value-positive/conversion uncertain"),
-        (-1, 3, -2, 1, "Continue measurement"),
-        (-4, 0, -5, 0, "Stop/redesign"),
+        (1, 3, 2, 5, ("Conversion-positive; economics-positive", "Scale candidate")),
+        (1, 3, -2, 1, ("Conversion-positive; economics uncertain", "Continue measurement / investigate offer economics")),
+        (-1, 3, 2, 5, ("Economics-positive; conversion uncertain", "Continue measurement / investigate conversion")),
+        (-1, 3, -2, 1, ("Conversion and economics uncertain", "Continue measurement")),
+        (-4, 0, -5, 0, ("Conversion non-positive; economics non-positive", "Stop / redesign candidate")),
     ],
 )
-def test_category_status_mapping(
+def test_category_evidence_action_mapping(
     conversion_lower: float,
     conversion_upper: float,
     economics_lower: float,
     economics_upper: float,
-    expected: str,
+    expected: tuple[str, str],
 ) -> None:
-    from src.stakeholder_metrics import _category_status
+    from src.stakeholder_metrics import _category_evidence_action
 
-    assert _category_status(conversion_lower, conversion_upper, economics_lower, economics_upper) == expected
+    assert _category_evidence_action(conversion_lower, conversion_upper, economics_lower, economics_upper) == expected

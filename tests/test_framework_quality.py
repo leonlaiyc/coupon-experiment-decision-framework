@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from src.backtest import derive_post_period_orders
-from src.decision_tree import _check_sample_ratio, gate0_data_quality
+from src.decision_tree import _check_sample_ratio, gate0_data_quality, gate4_borrowed_risk_read
 from src.monitoring import validate_monitoring_schema
 from src.signals import add_derived_signals
 
@@ -20,16 +20,50 @@ def test_discount_dependency_is_comparable_across_randomized_arms() -> None:
             "cart_adds_14d": [0, 1, 2],
             "discount_page_views_14d": [0, 1, 3],
             "coupon_used": [0, 0, 0],
+            "coupon_received": [0, 0, 0],
             "made_first_purchase_30d": [0, 1, 1],
             "days_to_first_purchase": [pd.NA, 10, 5],
         }
     )
     redeemed = frame.copy()
     redeemed["coupon_used"] = [0, 1, 1]
+    redeemed["coupon_received"] = [1, 1, 1]
 
     base = add_derived_signals(frame)["discount_dependency"]
     changed = add_derived_signals(redeemed)["discount_dependency"]
     pd.testing.assert_series_equal(base, changed)
+
+    # The same observed discount behavior receives the same score regardless
+    # of randomized arm or coupon receipt/use fields.
+    mirrored = pd.concat(
+        [
+            frame.assign(group="control"),
+            frame.assign(group="treatment", coupon_received=1, coupon_used=[0, 1, 1]),
+        ],
+        ignore_index=True,
+    )
+    scored = add_derived_signals(mirrored)
+    pd.testing.assert_series_equal(
+        scored.loc[:2, "discount_dependency"].reset_index(drop=True),
+        scored.loc[3:, "discount_dependency"].reset_index(drop=True),
+    )
+
+
+def test_gate4_is_a_descriptive_purchaser_conditioned_diagnostic() -> None:
+    frame = pd.DataFrame(
+        {
+            "group": ["control"] * 4 + ["treatment"] * 4,
+            "made_first_purchase_30d": [1, 0, 1, 0, 1, 1, 0, 0],
+            "borrowed_risk_read": ["high", pd.NA, "low", pd.NA, "high", "high", pd.NA, pd.NA],
+        }
+    )
+
+    result = gate4_borrowed_risk_read(frame)
+
+    assert result.passed is True
+    assert result.metrics["treat_high_share"] == 1.0
+    assert "purchaser-conditioned descriptive diagnostic" in result.summary
+    assert "not a causal treatment effect" in result.summary
 
 
 def test_sample_ratio_requires_statistical_balance() -> None:

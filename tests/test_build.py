@@ -114,6 +114,23 @@ def test_outputs_do_not_expose_latent_or_proprietary_names(built: tuple[dict, st
         assert company not in output
 
 
+def test_public_artifacts_do_not_expose_local_or_branch_paths(built: tuple[dict, str]) -> None:
+    public_artifacts = [path for path in DOCS.rglob("*") if path.is_file()]
+    output = "\n".join(path.read_text(encoding="utf-8") for path in public_artifacts).lower()
+
+    for forbidden in (
+        "f:/",
+        "f:\\",
+        "file://",
+        "localhost",
+        "127.0.0.1",
+        ".git/worktrees",
+        "refs/heads/",
+        "/codex/",
+    ):
+        assert forbidden not in output
+
+
 def test_repeat_build_is_byte_deterministic(built: tuple[dict, str]) -> None:
     before = {
         path: hashlib.sha256(path.read_bytes()).hexdigest() for path in ARTIFACT_PATHS

@@ -347,7 +347,8 @@ def gate3_quality_read(df: pd.DataFrame) -> GateResult:
 # --- Gate 4: Borrowed-Demand Risk Read -----------------------------------------
 def gate4_borrowed_risk_read(df: pd.DataFrame) -> GateResult:
     # borrowed_risk_read is a COMBINED signal (early purchase AND weak engagement
-    # AND high discount dependency), not "bought early" on its own.
+    # AND high discount dependency), not "bought early" on its own. Because
+    # purchase is post-treatment, the arm contrast below is descriptive only.
     treat_high = _high_share(df, "borrowed_risk_read", "treatment", purchaser_only=True)
     control_high = _high_share(df, "borrowed_risk_read", "control", purchaser_only=True)
     delta_pp = (treat_high - control_high) * 100.0
@@ -362,14 +363,20 @@ def gate4_borrowed_risk_read(df: pd.DataFrame) -> GateResult:
     summary = (
         f"Borrowed-demand risk read is {level}: {treat_high:.1%} of treatment purchasers read 'high' "
         f"risk vs {control_high:.1%} of control ({delta_pp:+.1f}pp). Combined signal, not early-buy "
-        f"alone; cohort mix, not an individual label."
+        f"alone. This is a purchaser-conditioned descriptive diagnostic, not a causal treatment "
+        f"effect; it is a cautious risk flag used in decision mapping, not a stopping gate."
     )
     return GateResult(
         "Gate 4",
         "Borrowed-Demand Risk Read",
         True,
         summary,
-        metrics={"risk_level": level, "treat_high_share": treat_high, "delta_pp": delta_pp},
+        metrics={
+            "risk_level": level,
+            "treat_high_share": treat_high,
+            "control_high_share": control_high,
+            "delta_pp": delta_pp,
+        },
     )
 
 
