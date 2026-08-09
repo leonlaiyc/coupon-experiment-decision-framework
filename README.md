@@ -28,8 +28,8 @@ checks require SQL and Python metrics to agree.
 - Control: 4,923 users; 18.50% first-purchase rate.
 - Treatment: 5,077 users; 23.62% first-purchase rate.
 - Lift: +5.11pp (95% CI +3.52 to +6.71pp).
-- Incremental net revenue per assigned user: $-1.20
-  (bootstrap 95% CI $-4.42 to $1.97).
+- Incremental net revenue per assigned user: $-3.07
+  (bootstrap 95% CI $-6.31 to $0.19).
 
 ### Decision
 

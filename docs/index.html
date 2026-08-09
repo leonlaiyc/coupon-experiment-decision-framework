@@ -22,38 +22,43 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;
 <p class="lede">A simulated, randomized e-commerce growth analytics case study connecting a Day-30 read to early customer-quality signals, mature unit economics, and calibrated decision guardrails.</p>
 <nav class="hero-links" aria-label="Project resources"><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework">GitHub repository</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/notebooks/coupon_experiment_walkthrough.ipynb">Analytical notebook</a></nav>
 <div class="business-question"><strong>Business question</strong><p>A coupon increases first purchase. Should it be scaled broadly, adjusted, or targeted selectively?</p></div>
-<div class="hero-grid"><div class="hero-stat"><span>Day-30 lift</span><strong>+5.11 pp</strong></div><div class="hero-stat"><span>Incremental net / user</span><strong>$-1.20</strong></div><div class="hero-stat"><span>Stage 4 decision</span><strong>Scale selectively / Adjust</strong></div></div></div></header>
+<div class="hero-grid"><div class="hero-stat"><span>Day-30 lift</span><strong>+5.11 pp</strong></div><div class="hero-stat"><span>Incremental net / user</span><strong>$-3.07</strong></div><div class="hero-stat"><span>Stage 4 decision</span><strong>Scale selectively / Adjust</strong></div></div></div></header>
 <main><section id="effectiveness"><div class="wrap"><div class="section-head"><div class="kicker">01 · Effectiveness</div><h2>Coupon increased Day-30 purchase conversion</h2><p>Intent-to-treat: every assigned user remains in the denominator.</p></div>
 <div class="grid"><div class="card metric"><span>Control</span><strong>18.5%</strong><span>n=4,923</span></div><div class="card metric"><span>Treatment</span><strong>23.6%</strong><span>n=5,077</span></div><div class="card metric"><span>95% lift interval</span><strong>+3.52 to +6.71</strong><span>percentage points</span></div></div>
 <figure><img src="assets/chart_01_effectiveness.svg" alt="Control and treatment Day-30 first-purchase rates with sample sizes and lift confidence interval."><figcaption>Two-proportion interval aligned to the Stage 4 primary-metric gate.</figcaption></figure></div></section>
 <section id="early-risk"><div class="wrap"><div class="card risk"><div class="kicker">02–03 · Day-30 risk read</div><h2>Early signals describe who responded.</h2><p><strong>No 180-day outcome is used here.</strong> These reads use early observable behavior and do not substitute for mature economics.</p>
-<div class="risk-grid"><div><span>High quality read</span><strong>32.2%</strong><small>Treatment users with a read</small></div><div><span>High borrowed-risk read</span><strong>42.5%</strong><small>Treatment purchasers with a read</small></div><div><span>High discount dependency</span><strong>30.9%</strong><small>Treatment users with a read</small></div></div><div class="risk-decision"><span class="kicker">Available at Day 30</span><strong>Provisional recommendation: Scale selectively / Adjust</strong><p>Signals are mixed; target the stronger segments, keep a holdout, and monitor. Descriptive early-risk read only; review it with the decision framework and mature ITT economics before any rollout decision.</p></div></div></div></section>
+<div class="risk-grid"><div><span>High quality read</span><strong>32.2%</strong><small>Treatment users with a read</small></div><div><span>High borrowed-risk read</span><strong>42.5%</strong><small>Treatment purchasers with a read; descriptive, not causal</small></div><div><span>High discount dependency</span><strong>30.9%</strong><small>Treatment users with a read</small></div></div><div class="risk-decision"><span class="kicker">Available at Day 30</span><strong>Provisional recommendation: Scale selectively / Adjust</strong><p>Signals are mixed; target the stronger segments, keep a holdout, and monitor. Descriptive early-risk read only; review it with the decision framework and mature ITT economics before any rollout decision.</p></div></div></div></section>
 <section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Mature economics</div><h2>Mature net revenue effect remains uncertain</h2><p>At Day 180, revenue is summarized per assigned user—not per purchaser. Net revenue is not profit or ROI.</p></div>
-<div class="grid"><div class="card metric"><span>Control net / user</span><strong>$27.68</strong></div><div class="card metric"><span>Treatment net / user</span><strong>$26.48</strong></div><div class="card metric"><span>Bootstrap 95% CI</span><strong>$-4.42 to $1.97</strong><span>3,000 resamples · seed 20260809</span></div></div>
+<div class="grid"><div class="card metric"><span>Control net / user</span><strong>$32.82</strong></div><div class="card metric"><span>Treatment net / user</span><strong>$29.75</strong></div><div class="card metric"><span>Bootstrap 95% CI</span><strong>$-6.31 to $0.19</strong><span>3,000 resamples · seed 20260809</span></div></div>
 <figure><img src="assets/chart_02_economics.svg" alt="Gross revenue, discount cost, and net revenue per assigned user by randomized arm."><figcaption>Nonparametric user bootstrap, resampled independently within randomized arm.</figcaption></figure></div></section>
-<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Allocation &amp; category opportunity</div><h2>Category results remain exploratory</h2><p>Control 4,923 (49.2%) · Treatment 5,077 (50.8%)</p></div>
-<figure><img src="assets/chart_03_category_opportunity.svg" alt="Category conversion lift against incremental net revenue per assigned user, with zero reference lines."><figcaption>Status colors combine conversion and economics uncertainty; labels are decision support, not automated rules.</figcaption></figure>
-<div class="table-wrap"><table><thead><tr><th>Category</th><th>n control / treatment</th><th>Lift &amp; 95% CI</th><th>Incremental net / user &amp; 95% CI</th><th>Status</th></tr></thead><tbody><tr><th scope="row">Apparel</th>
+<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Allocation &amp; category opportunity</div><h2>No category yet clears both 95% confidence intervals</h2><p>Control 4,923 (49.2%) · Treatment 5,077 (50.8%)</p></div>
+<figure><img src="assets/chart_03_category_opportunity.svg" alt="Category conversion lift against incremental net revenue per assigned user, with zero reference lines."><figcaption>Colors encode suggested stakeholder action; evidence status remains separate and neither is an automated rule.</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Category</th><th>n control / treatment</th><th>Lift &amp; 95% CI</th><th>Incremental net / user &amp; 95% CI</th><th>Evidence status</th><th>Suggested stakeholder action</th></tr></thead><tbody><tr><th scope="row">Apparel</th>
         <td>1,101 / 1,133</td>
         <td>+6.82 pp<small class="interval">95% CI +3.45 to +10.20 pp</small></td>
-        <td>$0.78<small class="interval">95% CI $-4.57 to $6.11</small></td>
-        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Beauty</th>
+        <td>$-0.65<small class="interval">95% CI $-5.78 to $4.50</small></td>
+        <td>Conversion-positive; economics uncertain</td>
+        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Beauty</th>
         <td>979 / 1,018</td>
         <td>+2.09 pp<small class="interval">95% CI -1.46 to +5.65 pp</small></td>
-        <td>$-5.81<small class="interval">95% CI $-11.58 to $0.09</small></td>
-        <td><span class="status">Continue measurement</span></td></tr><tr><th scope="row">Electronics</th>
+        <td>$-7.13<small class="interval">95% CI $-12.83 to $-1.34</small></td>
+        <td>Conversion uncertain; economics non-positive</td>
+        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Electronics</th>
         <td>902 / 894</td>
         <td>+5.18 pp<small class="interval">95% CI +1.53 to +8.84 pp</small></td>
-        <td>$-2.56<small class="interval">95% CI $-13.48 to $7.69</small></td>
-        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Grocery</th>
+        <td>$-6.01<small class="interval">95% CI $-16.90 to $4.24</small></td>
+        <td>Conversion-positive; economics uncertain</td>
+        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Grocery</th>
         <td>944 / 1,010</td>
         <td>+6.17 pp<small class="interval">95% CI +2.50 to +9.85 pp</small></td>
-        <td>$3.30<small class="interval">95% CI $-1.65 to $8.31</small></td>
-        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Home</th>
+        <td>$2.10<small class="interval">95% CI $-2.80 to $6.94</small></td>
+        <td>Conversion-positive; economics uncertain</td>
+        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr><tr><th scope="row">Home</th>
         <td>997 / 1,022</td>
         <td>+5.02 pp<small class="interval">95% CI +1.44 to +8.59 pp</small></td>
-        <td>$-1.28<small class="interval">95% CI $-9.19 to $6.61</small></td>
-        <td><span class="status">Adjust/investigate economics</span></td></tr></tbody></table></div>
+        <td>$-3.26<small class="interval">95% CI $-11.08 to $4.68</small></td>
+        <td>Conversion-positive; economics uncertain</td>
+        <td><span class="status">Continue measurement / investigate offer economics</span></td></tr></tbody></table></div>
 <p class="note"><strong>Exploratory:</strong> subgroup samples are smaller and intervals are not adjusted for multiple comparisons. These results prioritize follow-up targeting hypotheses; they do not establish definitive heterogeneous treatment effects. Keep a holdout and validate in another cycle before segment-level rollout.</p></div></section>
 <section id="decision-loop"><div class="wrap"><div class="section-head"><div class="kicker">Decision loop</div><h2>One structure, methods that can improve.</h2></div><div class="loop"><div><h3>Measurement Design</h3><p>Assignment, ITT outcome, guardrails.</p></div><div><h3>Early Signal Layer</h3><p>Observable engagement and intent.</p></div><div><h3>Early Read Model</h3><p>Transparent rule-based v1.</p></div><div><h3>Decision Mapping / Tree</h3><p>Green, Amber, Grey guardrails.</p></div><div><h3>Backtest &amp; Calibration Loop</h3><p>Compare reads with mature value.</p></div></div></div></section>
 <section id="data-sql"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>Rebuilt from raw events in one command.</h2><p>Inspect the <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">assigned-user SQL</a>, <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/category_experiment_readout.sql">category SQL</a>, <a href="data/stakeholder_metrics.json">machine-readable metrics</a>, and <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/data/simulated_coupon_experiment.csv">simulated canonical data</a>.</p></div>
