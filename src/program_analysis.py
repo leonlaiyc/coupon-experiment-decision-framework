@@ -22,6 +22,7 @@ EARLY_COLUMNS = [
     "signup_day",
     "exposure_day",
     "made_first_purchase_30d",
+    "purchased_d14",
     "days_to_first_purchase",
     "repeat_visits_14d",
     "browse_sessions_14d",
@@ -39,7 +40,11 @@ def build_stage3_by_experiment(analysis: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"Missing early-only fields: {', '.join(missing)}")
     frames = []
     for _, cohort in analysis[EARLY_COLUMNS].groupby("experiment_id", sort=True):
-        frames.append(add_early_read(add_derived_signals(cohort.copy())))
+        frames.append(
+            add_early_read(
+                add_derived_signals(cohort.copy(), purchase_flag="purchased_d14")
+            )
+        )
     return pd.concat(frames, ignore_index=True)
 
 
@@ -54,7 +59,7 @@ def summarize_early_diagnostics(stage3: pd.DataFrame) -> pd.DataFrame:
                 result[f"{read}_{arm}_high_share"] = float((values == "high").mean())
         for arm in ("control", "treatment"):
             purchasers = frame.loc[
-                (frame["group"] == arm) & (frame["made_first_purchase_30d"] == 1)
+                (frame["group"] == arm) & (frame["purchased_d14"] == 1)
             ]
             values = purchasers["borrowed_risk_read"].dropna()
             result[f"borrowed_risk_read_{arm}_high_share"] = float(

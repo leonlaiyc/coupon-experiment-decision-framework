@@ -32,6 +32,16 @@ def test_early_path_excludes_mature_and_latent_fields() -> None:
     assert not any(column.lower().startswith("latent_") for column in stage3.columns)
 
 
+def test_day14_borrowed_risk_excludes_later_day30_purchasers() -> None:
+    _, stage3, _, _ = _program_outputs()
+    later_purchasers = stage3.loc[
+        stage3["purchased_d14"].eq(0) & stage3["days_to_first_purchase"].notna()
+    ]
+    assert len(later_purchasers) > 0
+    assert later_purchasers["early_timing"].isna().all()
+    assert later_purchasers["borrowed_risk_score"].isna().all()
+
+
 def test_day7_does_not_claim_day14_risk_availability() -> None:
     _, _, _, snapshots = _program_outputs()
     day7 = snapshots.loc[snapshots["snapshot_day"] == 7]

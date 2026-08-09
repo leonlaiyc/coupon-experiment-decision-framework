@@ -43,12 +43,19 @@ def _percentile(series: pd.Series) -> pd.Series:
     return series.rank(pct=True)
 
 
-def add_derived_signals(df: pd.DataFrame) -> pd.DataFrame:
+def add_derived_signals(
+    df: pd.DataFrame,
+    *,
+    purchase_flag: str = PURCHASE_FLAG,
+) -> pd.DataFrame:
     """Return a copy of ``df`` with the four Stage 2 derived signals added.
 
     Parameters
     ----------
     df : observable-field dataframe, one row per user.
+    purchase_flag : purchaser indicator matured at the decision horizon. The
+        legacy single-experiment path defaults to Day 30; the program's Day-14
+        diagnostic explicitly supplies ``purchased_d14``.
 
     Returns
     -------
@@ -76,7 +83,7 @@ def add_derived_signals(df: pd.DataFrame) -> pd.DataFrame:
     #    an earlier purchase, so we invert the percentile: higher = earlier.
     #    Non-purchasers have no first-purchase timing, so they stay NaN rather
     #    than being forced to 0.
-    is_purchaser = out[PURCHASE_FLAG] == 1
+    is_purchaser = out[purchase_flag] == 1
     timing_pct = _percentile(out.loc[is_purchaser, TIMING_FIELD])
     out["early_timing"] = 1.0 - timing_pct  # aligns on index; non-purchasers -> NaN
 
