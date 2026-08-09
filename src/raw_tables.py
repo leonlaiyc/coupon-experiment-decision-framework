@@ -45,8 +45,10 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
     makes post-period order measurement a date-window query instead of a
     subtraction from a user-level purchase flag.
     """
-    users = canonical[["user_id", "signup_day", "primary_category"]].copy()
-    exposures = canonical[["user_id", "exposure_day", "group", "coupon_received"]].copy()
+    users = canonical[["user_id", "experiment_id", "signup_day", "primary_category"]].copy()
+    exposures = canonical[
+        ["user_id", "experiment_id", "exposure_day", "group", "coupon_received"]
+    ].copy()
     exposures.insert(0, "exposure_id", np.arange(1, len(exposures) + 1))
 
     event_rows: list[dict[str, object]] = []
@@ -59,6 +61,7 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
                     {
                         "event_id": event_id,
                         "user_id": row.user_id,
+                        "experiment_id": row.experiment_id,
                         "event_day": 1 + ((row.user_id * 11 + occurrence * 3) % 14),
                         "event_type": event_type,
                     }
@@ -69,12 +72,16 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
                 {
                     "event_id": event_id,
                     "user_id": row.user_id,
+                    "experiment_id": row.experiment_id,
                     "event_day": int(row.days_to_first_purchase),
                     "event_type": "first_purchase",
                 }
             )
             event_id += 1
-    web_events = pd.DataFrame(event_rows, columns=["event_id", "user_id", "event_day", "event_type"])
+    web_events = pd.DataFrame(
+        event_rows,
+        columns=["event_id", "user_id", "experiment_id", "event_day", "event_type"],
+    )
 
     order_rows: list[dict[str, object]] = []
     redemption_rows: list[dict[str, object]] = []
@@ -94,16 +101,22 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
         first_order_id = order_id
 
         for occurrence in range(count):
-            order_day = (
-                int(row.first_purchase_day_180d)
-                if occurrence == 0
-                else 31 + ((row.user_id * 37 + occurrence * 17) % 150)
-            )
+            if occurrence == 0:
+                order_day = int(row.first_purchase_day_180d)
+            else:
+                earliest_repeat_day = max(31, int(row.first_purchase_day_180d) + 1)
+                available_days = max(1, 181 - earliest_repeat_day)
+                order_day = min(
+                    180,
+                    earliest_repeat_day
+                    + ((row.user_id * 37 + occurrence * 17) % available_days),
+                )
             order_discount_cents = ongoing_parts[occurrence] + (coupon_cents if occurrence == 0 else 0)
             order_rows.append(
                 {
                     "order_id": order_id,
                     "user_id": row.user_id,
+                    "experiment_id": row.experiment_id,
                     "order_day": order_day,
                     "gross_revenue": gross_parts[occurrence] / 100,
                     "discount_cost": order_discount_cents / 100,
@@ -117,6 +130,7 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
                 {
                     "redemption_id": redemption_id,
                     "user_id": row.user_id,
+                    "experiment_id": row.experiment_id,
                     "order_id": first_order_id,
                     "redeemed_day": int(row.days_to_first_purchase),
                     "coupon_discount_amount": coupon_cents / 100,
@@ -126,11 +140,26 @@ def build_raw_tables(canonical: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
     orders = pd.DataFrame(
         order_rows,
-        columns=["order_id", "user_id", "order_day", "gross_revenue", "discount_cost", "net_revenue"],
+        columns=[
+            "order_id",
+            "user_id",
+            "experiment_id",
+            "order_day",
+            "gross_revenue",
+            "discount_cost",
+            "net_revenue",
+        ],
     )
     coupon_redemptions = pd.DataFrame(
         redemption_rows,
-        columns=["redemption_id", "user_id", "order_id", "redeemed_day", "coupon_discount_amount"],
+        columns=[
+            "redemption_id",
+            "user_id",
+            "experiment_id",
+            "order_id",
+            "redeemed_day",
+            "coupon_discount_amount",
+        ],
     )
     return {
         "users.csv": users,
@@ -163,6 +192,11 @@ def reconciliation_summary(canonical: pd.DataFrame, tables: dict[str, pd.DataFra
     checks = {
         **event_checks,
         "first_purchase_events": first_purchase_events == int(canonical["made_first_purchase_30d"].sum()),
+        "experiment_ids": all(
+            set(table["experiment_id"]) == set(canonical["experiment_id"])
+            for table in tables.values()
+            if len(table)
+        ),
         "order_count": len(orders) == int(canonical["orders_180d"].sum()),
         "gross_revenue": round(orders["gross_revenue"].sum(), 2) == round(canonical["gross_revenue_180d"].sum(), 2),
         "discount_cost": round(orders["discount_cost"].sum(), 2) == round(canonical["discount_cost_180d"].sum(), 2),

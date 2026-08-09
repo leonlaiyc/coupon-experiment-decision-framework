@@ -13,7 +13,7 @@ def test_simulation_is_deterministic_and_preserves_ltv_definition() -> None:
     second = simulate()
 
     pd.testing.assert_frame_equal(first, second)
-    assert len(first) == 10_000
+    assert len(first) == 6_000
     assert (first["realized_ltv_180d"] == first["net_revenue_180d"]).all()
 
 

@@ -1,0 +1,12 @@
+{
+  "policy_version": "bayes-v1",
+  "minimum_users_per_arm": 500,
+  "minimum_practical_lift_pp": 1.0,
+  "probability_proceed": 0.95,
+  "probability_futility": 0.10,
+  "conversion_prior_alpha": 1.0,
+  "conversion_prior_beta": 1.0,
+  "posterior_draws": 100000,
+  "economics_draws": 5000,
+  "random_seed": 20260809
+}

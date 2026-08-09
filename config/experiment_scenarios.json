@@ -1,0 +1,84 @@
+{
+  "data_classification": "Seeded, deterministic simulated experiment program",
+  "cohort_design": "Each experiment uses a distinct batch cohort exposed on its launch day.",
+  "experiments": [
+    {
+      "experiment_id": "EXP-001",
+      "iteration": 1,
+      "experiment_name": "Broad Coupon",
+      "hypothesis": "A broad first-purchase coupon creates decision-relevant conversion lift, but may introduce discount or demand-timing risk.",
+      "start_day": 0,
+      "source_experiment_id": null,
+      "source_snapshot_day": null,
+      "treatment_description": "$10 first-purchase coupon across all eligible categories",
+      "coupon_value": 10.0,
+      "target_categories": ["apparel", "beauty", "electronics", "grocery", "home"],
+      "decision_policy_version": "bayes-v1",
+      "statistical_prior_version": "beta-1-1-v1",
+      "status": "matured",
+      "early_decision_day": 14,
+      "mature_calibration_day": 180,
+      "human_decision": "Test a lower-cost offer while the first cohort continues to mature.",
+      "next_hypothesis": "A smaller coupon may retain useful conversion lift with lower dependency and better economics.",
+      "dgp_parameters": {
+        "sure_thing_share": 0.30,
+        "genuine_incremental_share": 0.07,
+        "pulled_forward_share_within_sure_thing": 0.20,
+        "treatment_discount_attention": 0.70,
+        "treatment_repeat_multiplier": 0.90
+      }
+    },
+    {
+      "experiment_id": "EXP-002",
+      "iteration": 2,
+      "experiment_name": "Offer Refinement",
+      "hypothesis": "A smaller coupon can preserve practical conversion lift while reducing discount dependency.",
+      "start_day": 15,
+      "source_experiment_id": "EXP-001",
+      "source_snapshot_day": 14,
+      "treatment_description": "$7 first-purchase coupon across all eligible categories",
+      "coupon_value": 7.0,
+      "target_categories": ["apparel", "beauty", "electronics", "grocery", "home"],
+      "decision_policy_version": "bayes-v1",
+      "statistical_prior_version": "beta-1-1-v1",
+      "status": "matured",
+      "early_decision_day": 14,
+      "mature_calibration_day": 180,
+      "human_decision": "Prioritize categories with the strongest available early evidence for a targeted follow-up.",
+      "next_hypothesis": "A targeted lower-value offer may improve decision quality without broad exposure.",
+      "dgp_parameters": {
+        "sure_thing_share": 0.30,
+        "genuine_incremental_share": 0.055,
+        "pulled_forward_share_within_sure_thing": 0.14,
+        "treatment_discount_attention": 0.35,
+        "treatment_repeat_multiplier": 0.97
+      }
+    },
+    {
+      "experiment_id": "EXP-003",
+      "iteration": 3,
+      "experiment_name": "Targeting Refinement",
+      "hypothesis": "A targeted $7 offer can concentrate learning in categories prioritized from earlier available evidence.",
+      "start_day": 30,
+      "source_experiment_id": "EXP-002",
+      "source_snapshot_day": 14,
+      "treatment_description": "$7 first-purchase coupon targeted to apparel and grocery",
+      "coupon_value": 7.0,
+      "target_categories": ["apparel", "grocery"],
+      "decision_policy_version": "bayes-v1",
+      "statistical_prior_version": "beta-1-1-v1",
+      "status": "matured",
+      "early_decision_day": 14,
+      "mature_calibration_day": 180,
+      "human_decision": "Review selective rollout only if conversion evidence and rolling economics support it.",
+      "next_hypothesis": "Validate whether targeted performance persists under a sustained holdout.",
+      "dgp_parameters": {
+        "sure_thing_share": 0.31,
+        "genuine_incremental_share": 0.06,
+        "pulled_forward_share_within_sure_thing": 0.10,
+        "treatment_discount_attention": 0.25,
+        "treatment_repeat_multiplier": 1.00
+      }
+    }
+  ]
+}
