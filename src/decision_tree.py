@@ -18,10 +18,10 @@ uses only observable fields and the Stage 3 reads - it never touches latent
 ground truth or long-term outcome fields. Those are opened for the first time in
 Stage 5 (backtest).
 
-The gates read the cohort at the *mix* level (the share of high/medium/low reads
-among purchasers in each arm). They never attach a label to an individual user:
-"treatment purchasers show a weaker early-quality mix" is a statement about the
-cohort, not about any one person.
+The gates read the cohort at the *mix* level. Quality and discount-dependency
+mixes use all assigned users so the comparison does not condition on a
+post-treatment purchase. Borrowed-demand risk remains purchaser-only because a
+purchase time is required. They never attach a label to an individual user.
 """
 
 from __future__ import annotations
@@ -106,21 +106,36 @@ def _purchasers(df: pd.DataFrame, arm: str | None = None) -> pd.DataFrame:
     return out
 
 
-def _band_mix(df: pd.DataFrame, read_col: str, arm: str) -> dict[str, float]:
-    """Share of each high/medium/low band among purchasers in ``arm``."""
-    s = _purchasers(df, arm)[read_col]
+def _band_mix(
+    df: pd.DataFrame,
+    read_col: str,
+    arm: str,
+    *,
+    purchaser_only: bool = False,
+) -> dict[str, float]:
+    """Share of each read band in an arm, optionally among purchasers only."""
+    cohort = _purchasers(df, arm) if purchaser_only else df[df["group"] == arm]
+    s = cohort[read_col]
     n = int(s.notna().sum())
     if n == 0:
         return {lvl: float("nan") for lvl in BANDS}
     return {lvl: float((s == lvl).sum()) / n for lvl in BANDS}
 
 
-def _high_share(df: pd.DataFrame, read_col: str, arm: str) -> float:
-    return _band_mix(df, read_col, arm)["high"]
+def _high_share(
+    df: pd.DataFrame,
+    read_col: str,
+    arm: str,
+    *,
+    purchaser_only: bool = False,
+) -> float:
+    return _band_mix(df, read_col, arm, purchaser_only=purchaser_only)["high"]
 
 
 # --- Gate 0: Experiment Readiness and Data Quality Check -----------------------
 def _check_sample_ratio(df: pd.DataFrame) -> CheckResult:
+    if "group" not in df.columns:
+        return CheckResult("sample_ratio", False, "missing column: group")
     n = len(df)
     n_c = int((df["group"] == "control").sum())
     n_t = int((df["group"] == "treatment").sum())
@@ -132,7 +147,7 @@ def _check_sample_ratio(df: pd.DataFrame) -> CheckResult:
     balanced_chi2 = chi2 < CHI2_CRIT_DF1
     return CheckResult(
         "sample_ratio",
-        within_tol,
+        within_tol and balanced_chi2,
         f"control share {control_share:.3f} (control={n_c:,}, treatment={n_t:,}); "
         f"within +/-{SAMPLE_RATIO_TOLERANCE:.0%} tol={within_tol}; "
         f"chi2={chi2:.2f} (<{CHI2_CRIT_DF1} -> balanced={balanced_chi2})",
@@ -140,12 +155,17 @@ def _check_sample_ratio(df: pd.DataFrame) -> CheckResult:
 
 
 def _check_duplicate_users(df: pd.DataFrame) -> CheckResult:
+    if "user_id" not in df.columns:
+        return CheckResult("duplicate_user", False, "missing column: user_id")
     n_dupes = int(df["user_id"].duplicated().sum())
     return CheckResult("duplicate_user", n_dupes == 0, f"{n_dupes} duplicate user_id rows")
 
 
 def _check_missingness(df: pd.DataFrame) -> CheckResult:
-    rates = {c: float(df[c].isna().mean()) for c in ALWAYS_POPULATED_OBSERVABLE if c in df.columns}
+    missing = [c for c in ALWAYS_POPULATED_OBSERVABLE if c not in df.columns]
+    if missing:
+        return CheckResult("missingness", False, f"missing required observable columns: {missing}")
+    rates = {c: float(df[c].isna().mean()) for c in ALWAYS_POPULATED_OBSERVABLE}
     worst_col = max(rates, key=rates.get) if rates else None
     worst = rates[worst_col] if worst_col else 0.0
     return CheckResult(
@@ -156,6 +176,9 @@ def _check_missingness(df: pd.DataFrame) -> CheckResult:
 
 
 def _check_coupon_logic(df: pd.DataFrame) -> CheckResult:
+    missing = [c for c in ("group", "coupon_used") if c not in df.columns]
+    if missing:
+        return CheckResult("coupon_logic", False, f"missing columns: {missing}")
     control_used = int(df.loc[df["group"] == "control", "coupon_used"].sum())
     return CheckResult(
         "coupon_logic",
@@ -165,6 +188,9 @@ def _check_coupon_logic(df: pd.DataFrame) -> CheckResult:
 
 
 def _check_timing_validity(df: pd.DataFrame) -> CheckResult:
+    missing = [c for c in (PRIMARY_METRIC, "days_to_first_purchase") if c not in df.columns]
+    if missing:
+        return CheckResult("timing_validity", False, f"missing columns: {missing}")
     non_purchasers = df[df[PRIMARY_METRIC] == 0]
     purchasers = df[df[PRIMARY_METRIC] == 1]
     bad_nonpur = int(non_purchasers["days_to_first_purchase"].notna().sum())
@@ -278,7 +304,7 @@ def gate2_guardrail_dependency(df: pd.DataFrame) -> GateResult:
         level = "acceptable"
 
     summary = (
-        f"Discount-dependency risk proxy: {treat_high:.1%} of treatment purchasers read 'high' "
+        f"Discount-dependency risk proxy: {treat_high:.1%} of assigned treatment users read 'high' "
         f"vs {control_high:.1%} of control ({delta_pp:+.1f}pp) -> dependency {level}. "
         f"Early risk proxy only; true cost is assessed in Stage 5."
     )
@@ -305,7 +331,7 @@ def gate3_quality_read(df: pd.DataFrame) -> GateResult:
         strength = "mixed"
 
     summary = (
-        f"Treatment purchasers show a {strength} early-quality mix: {treat_high:.1%} read 'high' "
+        f"Assigned treatment users show a {strength} early-quality mix: {treat_high:.1%} read 'high' "
         f"quality vs {control_high:.1%} of control ({delta_pp:+.1f}pp). Cohort mix, not an "
         f"individual label."
     )
@@ -322,8 +348,8 @@ def gate3_quality_read(df: pd.DataFrame) -> GateResult:
 def gate4_borrowed_risk_read(df: pd.DataFrame) -> GateResult:
     # borrowed_risk_read is a COMBINED signal (early purchase AND weak engagement
     # AND high discount dependency), not "bought early" on its own.
-    treat_high = _high_share(df, "borrowed_risk_read", "treatment")
-    control_high = _high_share(df, "borrowed_risk_read", "control")
+    treat_high = _high_share(df, "borrowed_risk_read", "treatment", purchaser_only=True)
+    control_high = _high_share(df, "borrowed_risk_read", "control", purchaser_only=True)
     delta_pp = (treat_high - control_high) * 100.0
 
     if delta_pp >= COHORT_DELTA_PP:

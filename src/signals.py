@@ -15,8 +15,10 @@ engagement_intensity : breadth / activity of early interaction
 purchase_intent      : depth of purchase intent
     percentile of cart_adds_14d (kept separate from engagement so product views
     are not weighted twice)
-discount_dependency  : reliance on the discount itself
-    percentile of discount_page_views_14d combined with coupon_used
+discount_dependency  : early interest concentrated on discount content
+    percentile of discount_page_views_14d. Coupon redemption is deliberately
+    excluded because only treatment users can redeem the experiment coupon;
+    including it would mechanically make treatment look more dependent.
 early_timing         : how early the first purchase landed (purchasers only)
     higher = earlier; NaN for non-purchasers. On its own this is NOT a
     borrowed-demand signal - Stage 3 only treats it as risk when it co-occurs
@@ -32,7 +34,6 @@ import pandas as pd
 ENGAGEMENT_FIELDS = ["repeat_visits_14d", "browse_sessions_14d", "product_views_14d"]
 INTENT_FIELD = "cart_adds_14d"
 DISCOUNT_VIEWS_FIELD = "discount_page_views_14d"
-COUPON_USED_FIELD = "coupon_used"
 TIMING_FIELD = "days_to_first_purchase"
 PURCHASE_FLAG = "made_first_purchase_30d"
 
@@ -66,11 +67,10 @@ def add_derived_signals(df: pd.DataFrame) -> pd.DataFrame:
     #    so product views are not weighted twice.
     out["purchase_intent"] = _percentile(out[INTENT_FIELD])
 
-    # 3. discount_dependency - discount-page browsing (percentile) combined, at
-    #    equal weight, with whether a coupon was actually redeemed (0/1, already
-    #    on a 0-1 scale). Both halves point at reliance on the discount itself.
-    discount_views_pct = _percentile(out[DISCOUNT_VIEWS_FIELD])
-    out["discount_dependency"] = 0.5 * discount_views_pct + 0.5 * out[COUPON_USED_FIELD]
+    # 3. discount_dependency - comparable browsing behaviour available in both
+    #    randomized arms. Coupon redemption is treatment-only and therefore stays
+    #    a separate campaign-usage metric rather than contaminating this risk read.
+    out["discount_dependency"] = _percentile(out[DISCOUNT_VIEWS_FIELD])
 
     # 4. early_timing - purchasers only. A smaller days_to_first_purchase means
     #    an earlier purchase, so we invert the percentile: higher = earlier.

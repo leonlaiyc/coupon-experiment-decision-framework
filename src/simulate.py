@@ -158,6 +158,7 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
     borrow = np.where(pulled_forward_treat, 0.45, 1.0)
     extra_orders = rng.poisson(lam_extra * borrow)
     orders_180d = np.where(made_first_purchase_30d == 1, 1 + extra_orders, 0)
+    orders_31_180d = np.where(made_first_purchase_30d == 1, extra_orders, 0)
     repeat_purchase_180d = (orders_180d >= 2).astype(int)
 
     aov = _by_value(value, 60.0, 40.0, 30.0, 25.0) * aov_multiplier
@@ -195,6 +196,7 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
             # Long-term fields (observed after 180 days)
             "repeat_purchase_180d": repeat_purchase_180d,
             "orders_180d": orders_180d,
+            "orders_31_180d": orders_31_180d,
             "gross_revenue_180d": gross_revenue_180d,
             "discount_cost_180d": discount_cost_180d,
             "net_revenue_180d": net_revenue_180d,

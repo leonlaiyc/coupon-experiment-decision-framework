@@ -78,7 +78,7 @@ def test_raw_order_days_and_csv_outputs_are_deterministic(tmp_path: Path) -> Non
     orders = raw["orders.csv"]
 
     post_period_counts = orders.loc[orders["order_day"].between(31, 180)].groupby("user_id").size()
-    expected_post_period = canonical.set_index("user_id").eval("orders_180d - made_first_purchase_30d")
+    expected_post_period = canonical.set_index("user_id")["orders_31_180d"]
     assert post_period_counts.equals(expected_post_period[expected_post_period.gt(0)])
     assert orders["order_day"].between(1, 180).all()
 

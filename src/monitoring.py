@@ -74,6 +74,7 @@ class MonitoringSchemaCheck:
     missing_fields: list[str]
     missing_rolling_keys: list[str]
     message: str
+    invalid_fields: list[str] = field(default_factory=list)
 
 
 def validate_monitoring_schema(df: pd.DataFrame) -> MonitoringSchemaCheck:
@@ -93,23 +94,66 @@ def validate_monitoring_schema(df: pd.DataFrame) -> MonitoringSchemaCheck:
     missing_fields = [c for c in EXPECTED_ROLLING_SCHEMA if c not in present]
     missing_rolling_keys = [c for c in ROLLING_KEYS if c not in present]
 
-    if not missing_fields:
+    if missing_fields:
+        if missing_rolling_keys:
+            headline = (
+                "not monitoring-ready: missing rolling fields "
+                f"({', '.join(missing_rolling_keys)})"
+            )
+        else:
+            headline = f"not monitoring-ready: missing fields ({', '.join(missing_fields)})"
         return MonitoringSchemaCheck(
-            True, [], [], "monitoring-ready: rolling schema present."
+            False, missing_fields, missing_rolling_keys, f"{headline}. {NOT_MONITORING_READY}"
         )
 
-    if missing_rolling_keys:
-        headline = (
-            "not monitoring-ready: missing rolling fields "
-            f"({', '.join(missing_rolling_keys)})"
+    invalid: list[str] = []
+    cell_keys = [*ROLLING_KEYS, "group"]
+    if df[cell_keys].isna().any().any():
+        invalid.append("null cohort keys")
+    if df.duplicated(cell_keys).any():
+        invalid.append("duplicate period/strategy/group cells")
+
+    allowed_groups = {_TREATMENT, _HOLDOUT}
+    if not set(df["group"].dropna().unique()).issubset(allowed_groups):
+        invalid.append("unexpected group labels")
+    arm_counts = df.groupby(ROLLING_KEYS, dropna=False)["group"].agg(lambda s: set(s.dropna()))
+    if any(arms != allowed_groups for arms in arm_counts):
+        invalid.append("each period/strategy requires treatment and holdout")
+
+    numeric_fields = [
+        "first_purchase_rate",
+        "quality_read",
+        "borrowed_risk_read",
+        "discount_dependency_read",
+        "realized_ltv",
+        "repeat_purchase_rate",
+    ]
+    rate_fields = [
+        "first_purchase_rate",
+        "quality_read",
+        "borrowed_risk_read",
+        "discount_dependency_read",
+        "repeat_purchase_rate",
+    ]
+    for column in numeric_fields:
+        numeric = pd.to_numeric(df[column], errors="coerce")
+        if numeric.isna().any():
+            invalid.append(f"{column} must be numeric and non-null")
+        elif column in rate_fields and not numeric.between(0.0, 1.0).all():
+            invalid.append(f"{column} must be between 0 and 1")
+
+    if invalid:
+        return MonitoringSchemaCheck(
+            False,
+            [],
+            [],
+            f"not monitoring-ready: {'; '.join(invalid)}.",
+            invalid,
         )
-    else:
-        headline = f"not monitoring-ready: missing fields ({', '.join(missing_fields)})"
 
     return MonitoringSchemaCheck(
-        False, missing_fields, missing_rolling_keys, f"{headline}. {NOT_MONITORING_READY}"
+        True, [], [], "monitoring-ready: rolling schema and cohort values validated."
     )
-
 
 def _require_rolling(df: pd.DataFrame) -> str | None:
     """Return the not-ready message if ``df`` lacks the rolling schema, else None."""

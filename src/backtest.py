@@ -41,6 +41,7 @@ BANDS = ["high", "medium", "low"]
 LONG_TERM_FIELDS = [
     "repeat_purchase_180d",
     "orders_180d",
+    "orders_31_180d",
     "gross_revenue_180d",
     "discount_cost_180d",
     "net_revenue_180d",
@@ -49,17 +50,16 @@ LONG_TERM_FIELDS = [
 
 
 def derive_post_period_orders(df: pd.DataFrame) -> pd.DataFrame:
-    """Add ``post_period_orders_31_180d`` = orders_180d - made_first_purchase_30d.
+    """Expose the explicitly simulated count of orders placed on days 31-180.
 
-    orders_180d counts *all* orders in the 180-day window, which includes the
-    very first purchase for anyone who converted. To isolate demand that landed
-    *after* the 30-day first-purchase window - the part that borrowed-demand risk
-    is really about - we subtract the first-purchase flag (1 for purchasers, 0
-    otherwise). Borrowed demand shows up as a weak post-period order count even
-    when the first purchase looked fine.
+    A total-order count cannot identify when repeat orders occurred. The
+    canonical simulation therefore stores ``orders_31_180d`` directly and the
+    normalized order table reconciles it using ``order_day``.
     """
+    if "orders_31_180d" not in df.columns:
+        raise ValueError("orders_31_180d is required; do not infer it from total orders")
     out = df.copy()
-    out["post_period_orders_31_180d"] = out["orders_180d"] - out[PRIMARY_METRIC]
+    out["post_period_orders_31_180d"] = out["orders_31_180d"]
     return out
 
 

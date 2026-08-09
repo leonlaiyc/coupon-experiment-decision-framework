@@ -42,3 +42,12 @@ def test_category_scenarios_change_outcomes_without_clean_separation() -> None:
     assert category_summary["mean_aov"].nunique() > 1
     assert category_summary["discount_rate"].nunique() > 1
     assert df.groupby("primary_category")["made_first_purchase_30d"].mean().between(0.10, 0.32).all()
+
+
+def test_post_period_orders_are_explicit_and_reconcile() -> None:
+    df = simulate()
+    assert (df["orders_31_180d"] >= 0).all()
+    assert (
+        df["orders_180d"]
+        == df["made_first_purchase_30d"] + df["orders_31_180d"]
+    ).all()

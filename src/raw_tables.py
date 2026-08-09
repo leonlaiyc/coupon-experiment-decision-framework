@@ -168,6 +168,8 @@ def reconciliation_summary(canonical: pd.DataFrame, tables: dict[str, pd.DataFra
         "discount_cost": round(orders["discount_cost"].sum(), 2) == round(canonical["discount_cost_180d"].sum(), 2),
         "net_revenue": round(orders["net_revenue"].sum(), 2) == round(canonical["net_revenue_180d"].sum(), 2),
         "redemption_count": len(redemptions) == int(canonical["coupon_used"].sum()),
+        "post_period_order_count": int(orders["order_day"].between(31, 180).sum())
+        == int(canonical["orders_31_180d"].sum()),
         "post_period_days": bool(orders.loc[orders.groupby("user_id").cumcount() > 0, "order_day"].between(31, 180).all()),
     }
     return checks
