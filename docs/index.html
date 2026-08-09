@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupon Experiment Decision Framework — Simulated Case Study</title>
+<meta name="description" content="A reproducible, simulated coupon experiment case study connecting early signals to mature economics.">
+<style>
+:root{--ink:#17243d;--muted:#607089;--paper:#f5f7fa;--card:#fff;--accent:#146b8c;--line:#dce3eb;--good:#16705a;--warn:#9a5b15}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:#0b607f}a:focus-visible{outline:3px solid #d78920;outline-offset:3px}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+header{background:#122038;color:#fff;padding:72px 0 64px}.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#a8d7e5;font-weight:700}
+h1{font-size:clamp(2.25rem,6vw,4.6rem);line-height:1.02;max-width:900px;margin:.25em 0}h2{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:0 0 .35em}h3{margin:.2em 0}
+    .lede{font-size:1.15rem;max-width:780px;color:#d8e3ee}.hero-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:22px}.hero-links a{color:#b9e7f3;font-weight:700}.hero-grid,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.hero-grid{margin-top:36px}
+.hero-stat{border-top:1px solid #4b5d76;padding-top:14px}.hero-stat strong{display:block;font-size:1.55rem}main section{padding:64px 0;border-bottom:1px solid var(--line)}
+.kicker{color:var(--accent);font-weight:700}.section-head{max-width:760px;margin-bottom:28px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 8px 30px rgba(23,36,61,.05)}
+.metric strong{font-size:1.7rem;display:block}.metric span,.note{color:var(--muted)}figure{margin:26px 0 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}figure img{display:block;width:100%;height:auto}figcaption{color:var(--muted);font-size:.9rem;padding:8px 8px 0}
+.risk{background:#eaf2f6;border-left:5px solid var(--accent)}.risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.risk-grid div{background:#fff;padding:14px;border-radius:9px}.risk-grid strong{display:block;font-size:1.35rem}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line)}thead th{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.status{font-size:.82rem;font-weight:700;color:var(--accent)}
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:stage}.loop div{counter-increment:stage;background:#fff;border-top:4px solid var(--accent);padding:16px;border-radius:8px}.loop div:before{content:"0" counter(stage);font-weight:800;color:var(--accent)}
+.pipeline{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#122038;color:#e8eef5;padding:18px;border-radius:10px;overflow:auto}footer{padding:36px 0;color:var(--muted)}
+@media(max-width:760px){header{padding:52px 0}.hero-grid,.grid{grid-template-columns:1fr}main section{padding:48px 0}.risk-grid{grid-template-columns:1fr}.loop{grid-template-columns:1fr}th,td{white-space:nowrap}}
+</style></head><body>
+<header><div class="wrap"><div class="eyebrow">Coupon Experiment Decision Framework</div><h1>From coupon lift to a defensible rollout decision.</h1>
+<p class="lede">A simulated, randomized e-commerce growth analytics case study connecting a Day-30 read to early customer-quality signals, mature unit economics, and calibrated decision guardrails.</p>
+<nav class="hero-links" aria-label="Project resources"><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework">GitHub repository</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">SQL analysis</a><a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/notebooks/coupon_experiment_walkthrough.ipynb">Analytical notebook</a></nav>
+<div class="hero-grid"><div class="hero-stat"><span>Day-30 lift</span><strong>+5.11 pp</strong></div><div class="hero-stat"><span>Incremental net / user</span><strong>$-1.20</strong></div><div class="hero-stat"><span>Stage 4 decision</span><strong>Scale selectively / Adjust</strong></div></div></div></header>
+<main><section id="effectiveness"><div class="wrap"><div class="section-head"><div class="kicker">01 · Effectiveness</div><h2>Coupon increased Day-30 purchase conversion</h2><p>Intent-to-treat: every assigned user remains in the denominator.</p></div>
+<div class="grid"><div class="card metric"><span>Control</span><strong>18.5%</strong><span>n=4,923</span></div><div class="card metric"><span>Treatment</span><strong>23.6%</strong><span>n=5,077</span></div><div class="card metric"><span>95% lift interval</span><strong>+3.52 to +6.71</strong><span>percentage points</span></div></div>
+<figure><img src="assets/chart_01_effectiveness.svg" alt="Control and treatment Day-30 first-purchase rates with sample sizes and lift confidence interval."><figcaption>Two-proportion interval aligned to the Stage 4 primary-metric gate.</figcaption></figure></div></section>
+<section id="early-risk"><div class="wrap"><div class="card risk"><div class="kicker">02–03 · Day-30 risk read</div><h2>Early signals describe who responded.</h2><p><strong>No 180-day outcome is used here.</strong> These reads use early observable behavior and do not substitute for mature economics.</p>
+<div class="risk-grid"><div><span>High quality read</span><strong>32.2%</strong><small>Treatment users with a read</small></div><div><span>High borrowed-risk read</span><strong>42.5%</strong><small>Treatment purchasers with a read</small></div><div><span>High discount dependency</span><strong>30.9%</strong><small>Treatment users with a read</small></div></div></div></div></section>
+<section id="economics"><div class="wrap"><div class="section-head"><div class="kicker">Mature economics</div><h2>Mature net revenue effect remains uncertain</h2><p>At Day 180, revenue is summarized per assigned user—not per purchaser. Net revenue is not profit or ROI.</p></div>
+<div class="grid"><div class="card metric"><span>Control net / user</span><strong>$27.68</strong></div><div class="card metric"><span>Treatment net / user</span><strong>$26.48</strong></div><div class="card metric"><span>Bootstrap 95% CI</span><strong>$-4.42 to $1.97</strong><span>3,000 resamples · seed 20260809</span></div></div>
+<figure><img src="assets/chart_02_economics.svg" alt="Gross revenue, discount cost, and net revenue per assigned user by randomized arm."><figcaption>Nonparametric user bootstrap, resampled independently within randomized arm.</figcaption></figure></div></section>
+<section id="categories"><div class="wrap"><div class="section-head"><div class="kicker">Allocation &amp; category opportunity</div><h2>Category results remain exploratory</h2><p>Control 4,923 (49.2%) · Treatment 5,077 (50.8%)</p></div>
+<figure><img src="assets/chart_03_category_opportunity.svg" alt="Category conversion lift against incremental net revenue per assigned user, with zero reference lines."><figcaption>Status colors combine conversion and economics uncertainty; labels are decision support, not automated rules.</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Category</th><th>n control / treatment</th><th>Lift</th><th>Incremental net / user</th><th>Status</th></tr></thead><tbody><tr><th scope="row">Apparel</th>
+        <td>1,101 / 1,133</td>
+        <td>+6.82 pp</td>
+        <td>$0.78</td>
+        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Beauty</th>
+        <td>979 / 1,018</td>
+        <td>+2.09 pp</td>
+        <td>$-5.81</td>
+        <td><span class="status">Continue measurement</span></td></tr><tr><th scope="row">Electronics</th>
+        <td>902 / 894</td>
+        <td>+5.18 pp</td>
+        <td>$-2.56</td>
+        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Grocery</th>
+        <td>944 / 1,010</td>
+        <td>+6.17 pp</td>
+        <td>$3.30</td>
+        <td><span class="status">Adjust/investigate economics</span></td></tr><tr><th scope="row">Home</th>
+        <td>997 / 1,022</td>
+        <td>+5.02 pp</td>
+        <td>$-1.28</td>
+        <td><span class="status">Adjust/investigate economics</span></td></tr></tbody></table></div>
+<p class="note"><strong>Exploratory:</strong> category intervals are not adjusted for multiple comparisons. Keep a holdout and validate in another cycle before segment-level rollout.</p></div></section>
+<section id="decision-loop"><div class="wrap"><div class="section-head"><div class="kicker">Decision loop</div><h2>One structure, methods that can improve.</h2></div><div class="loop"><div><h3>Measurement Design</h3><p>Assignment, ITT outcome, guardrails.</p></div><div><h3>Early Signal Layer</h3><p>Observable engagement and intent.</p></div><div><h3>Early Read Model</h3><p>Transparent rule-based v1.</p></div><div><h3>Decision Mapping / Tree</h3><p>Green, Amber, Grey guardrails.</p></div><div><h3>Backtest &amp; Calibration Loop</h3><p>Compare reads with mature value.</p></div></div></div></section>
+<section id="data-sql"><div class="wrap"><div class="section-head"><div class="kicker">Data &amp; SQL</div><h2>Rebuilt from raw events in one command.</h2><p>Inspect the <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/build_experiment_analysis.sql">assigned-user SQL</a>, <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/sql/category_experiment_readout.sql">category SQL</a>, <a href="data/stakeholder_metrics.json">machine-readable metrics</a>, and <a href="https://github.com/leonlaiyc/coupon-experiment-decision-framework/blob/main/data/simulated_coupon_experiment.csv">simulated canonical data</a>.</p></div>
+<div class="pipeline">py scripts/build_portfolio.py<br>simulation → normalized raw tables → DuckDB SQL + parity → Stages 2–4 → stakeholder metrics → SVG + HTML</div></div></section>
+<section id="methodology"><div class="wrap"><div class="section-head"><div class="kicker">Methodology &amp; limitations</div><h2>Transparent by design.</h2><p>Effectiveness uses a two-proportion z read with an unpooled 95% lift interval. Mature net-revenue uncertainty uses the documented deterministic bootstrap. Decision lanes provide guardrails—not an automated lookup table.</p></div><ul><li>All results are illustrative and use seeded, deterministic simulated data.</li><li>Category comparisons are exploratory and are not adjusted for multiple comparisons.</li><li>The Stage 3 read is a transparent rule-based v1, not a causal or production model.</li><li>Realized LTV at 180 days is the simplified net-revenue proxy defined by this framework.</li></ul></div></section></main>
+<footer><div class="wrap">Coupon Experiment Decision Framework · illustrative simulated data only.</div></footer></body></html>

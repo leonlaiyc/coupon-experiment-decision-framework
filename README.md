@@ -1,11 +1,47 @@
-# A Repeatable Decision Framework for Evaluating Coupon-Driven First-Purchase Experiments
+# Growth Marketing Coupon Experiment Decision Framework
 
-> A decision framework for evaluating whether a short-term lift in new-user
-> first purchases is likely to reflect durable customer value, before long-term
-> outcomes mature.
+> A reproducible e-commerce marketing experimentation framework connecting
+> conversion lift, early customer-quality signals, long-term economics, and
+> category-level rollout decisions.
 
 *This is a generalized framework illustrated with simulated data. It does not
 reference any specific company or proprietary information.*
+
+## Executive summary
+
+### Business Question
+
+A first-purchase coupon increases conversion. Should the business scale it
+broadly, adjust the offer, or target the next experiment selectively?
+
+### Analytical Approach
+
+The framework connects a randomized intention-to-treat effectiveness read with
+a Day-30 early-risk layer, mature 180-day economics per assigned user, and
+exploratory category allocation. DuckDB SQL rebuilds the analysis dataset from
+normalized users, exposure, web-event, order, and redemption tables; automated
+checks require SQL and Python metrics to agree.
+
+<!-- GENERATED:EXECUTIVE_SUMMARY:START -->
+### Illustrative Result
+
+- Control: 4,923 users; 18.50% first-purchase rate.
+- Treatment: 5,077 users; 23.62% first-purchase rate.
+- Lift: +5.11pp (95% CI +3.52 to +6.71pp).
+- Incremental net revenue per assigned user: $-1.20
+  (bootstrap 95% CI $-4.42 to $1.97).
+
+### Decision
+
+The coupon clears the initial effectiveness gate, but mature economics remain
+uncertain. The provisional Stage 4 recommendation is **Scale selectively / Adjust**: avoid broad
+rollout, investigate category-level allocation, and retain a randomized holdout.
+<!-- GENERATED:EXECUTIVE_SUMMARY:END -->
+
+### Live Demo
+
+[Open the one-page stakeholder case study](docs/index.html). To publish it,
+configure GitHub Pages to deploy from the repository's `/docs` folder.
 
 ## What this project demonstrates
 
@@ -151,12 +187,40 @@ source .venv/bin/activate
 .venv\Scripts\activate
 
 pip install -r requirements.txt
-python src/simulate.py
+python scripts/build_portfolio.py
+python -m pytest
+```
+
+On Windows, use `py` instead of `python` if the Python launcher is configured:
+
+```powershell
+py scripts/build_portfolio.py
+py -m pytest
+```
+
+The build regenerates the canonical and normalized simulated data, executes the
+DuckDB SQL, enforces SQL/Python parity, runs the early-only Stage 2–4 path,
+calculates mature stakeholder metrics, and rebuilds every chart and the static
+portfolio page. The deeper notebook can then be opened separately:
+
+```bash
 jupyter notebook notebooks/coupon_experiment_walkthrough.ipynb
 ```
 
-`src/simulate.py` regenerates the simulated dataset (seeded and deterministic),
-and the notebook then walks through the five stages end to end.
+## Data and SQL Layer
+
+The analytical layer starts from five normalized simulated tables:
+
+- `users`: signup date and pre-treatment primary-category affinity
+- `experiment_exposures`: randomized assignment and coupon exposure
+- `web_events`: visits, sessions, product views, carts, and discount-page views
+- `orders`: dated order-level gross revenue, discount cost, and net revenue
+- `coupon_redemptions`: coupon usage tied to the corresponding order
+
+[`sql/build_experiment_analysis.sql`](sql/build_experiment_analysis.sql) rebuilds
+the assigned-user experiment dataset. [`sql/category_experiment_readout.sql`](sql/category_experiment_readout.sql)
+produces category metrics using all randomized users as the denominator. The
+portfolio build fails if key SQL and Python metrics disagree.
 
 ## Scope and Limitations
 
@@ -166,6 +230,11 @@ its boundaries are stated explicitly by design:
 - This is **simulated** data, not production data. The results are illustrative.
 - The project demonstrates a repeatable **decision framework**, not a production
   model.
+- Category comparisons are exploratory subgroup analysis with smaller samples
+  and multiple-comparison concerns; they prioritize follow-up experiments rather
+  than claim definitive heterogeneous treatment effects.
+- Net revenue is gross revenue minus discount cost in this simulation. It is not
+  profit, contribution margin, or ROI.
 - `realized_ltv_180d` is defined as `net_revenue_180d`, a simplified
   realized-value proxy.
 - The current simulated dataset does not include post-purchase engagement
