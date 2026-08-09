@@ -1,3 +1,6 @@
-pandas
-numpy
-jupyter
+pandas==2.3.3
+numpy==2.2.6
+jupyter==1.1.1
+duckdb==1.5.5
+matplotlib==3.10.9
+pytest==8.4.2
