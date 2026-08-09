@@ -25,10 +25,27 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+try:  # Supports both ``py src/simulate.py`` and ``from src.simulate import ...``.
+    from .raw_tables import reconciliation_summary, write_raw_tables
+except ImportError:  # pragma: no cover - exercised by the script entry point
+    from raw_tables import reconciliation_summary, write_raw_tables
+
 SEED = 42
 N_USERS = 10_000
 
 OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data" / "simulated_coupon_experiment.csv"
+
+# Pre-treatment primary-category scenario. Categories deliberately overlap:
+# each shifts baseline conversion, treatment responsiveness, AOV, and discount
+# propensity, while persona effects and random draws remain the larger sources
+# of user-level variation. Values are illustrative simulated assumptions only.
+CATEGORY_SCENARIOS = {
+    "apparel": {"share": 0.22, "baseline_shift": -0.012, "treatment_response": 1.14, "aov_multiplier": 0.90, "discount_sensitivity": 1.15},
+    "beauty": {"share": 0.20, "baseline_shift": 0.006, "treatment_response": 1.04, "aov_multiplier": 0.85, "discount_sensitivity": 1.05},
+    "home": {"share": 0.20, "baseline_shift": 0.000, "treatment_response": 0.92, "aov_multiplier": 1.10, "discount_sensitivity": 0.85},
+    "electronics": {"share": 0.18, "baseline_shift": -0.005, "treatment_response": 0.82, "aov_multiplier": 1.35, "discount_sensitivity": 0.75},
+    "grocery": {"share": 0.20, "baseline_shift": 0.012, "treatment_response": 0.98, "aov_multiplier": 0.70, "discount_sensitivity": 1.25},
+}
 
 # Persona ground truth: (response, value, timing, share). Shares sum to 1.0.
 PERSONAS = [
@@ -69,10 +86,18 @@ def _by_value(value: np.ndarray, high: float, medium: float, discount: float, no
 def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
 
-    # --- Assignment --------------------------------------------------------
+    # --- Pre-treatment categories and assignment --------------------------
     user_id = np.arange(1, n_users + 1)
+    category_names = np.array(list(CATEGORY_SCENARIOS))
+    category_shares = np.array([CATEGORY_SCENARIOS[name]["share"] for name in category_names])
+    primary_category = rng.choice(category_names, size=n_users, p=category_shares)
     group = rng.choice(["control", "treatment"], size=n_users, p=[0.5, 0.5])
     coupon_received = (group == "treatment").astype(int)
+
+    baseline_shift = np.array([CATEGORY_SCENARIOS[name]["baseline_shift"] for name in primary_category])
+    treatment_response = np.array([CATEGORY_SCENARIOS[name]["treatment_response"] for name in primary_category])
+    aov_multiplier = np.array([CATEGORY_SCENARIOS[name]["aov_multiplier"] for name in primary_category])
+    discount_sensitivity = np.array([CATEGORY_SCENARIOS[name]["discount_sensitivity"] for name in primary_category])
 
     shares = np.array([p[3] for p in PERSONAS])
     persona_idx = rng.choice(len(PERSONAS), size=n_users, p=shares)
@@ -85,9 +110,12 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
     exposure_day = signup_day + rng.integers(0, 8, size=n_users)
 
     # --- Primary metric: 30d first purchase --------------------------------
-    rate = np.array(
-        [FIRST_PURCHASE_RATE[r][g] for r, g in zip(response, group)]
+    control_rate = np.array([FIRST_PURCHASE_RATE[r]["control"] for r in response])
+    base_increment = np.array(
+        [FIRST_PURCHASE_RATE[r]["treatment"] - FIRST_PURCHASE_RATE[r]["control"] for r in response]
     )
+    rate = control_rate + baseline_shift + (group == "treatment") * base_increment * treatment_response
+    rate = np.clip(rate, 0.001, 0.999)
     made_first_purchase_30d = rng.binomial(1, rate)
 
     # Timing of the first purchase (only meaningful for purchasers).
@@ -108,11 +136,14 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
 
     # Discount-page views: high for discount-driven users; nudged up slightly in
     # treatment because the coupon draws attention to discounts.
-    discount_lambda = _by_value(value, 1.0, 2.0, 5.0, 0.5) + 0.5 * (group == "treatment")
+    discount_lambda = (
+        _by_value(value, 1.0, 2.0, 5.0, 0.5) * discount_sensitivity
+        + 0.5 * (group == "treatment")
+    )
     discount_page_views_14d = rng.poisson(discount_lambda)
 
     # A coupon can only be "used" on a purchase, and only in treatment.
-    p_use = _by_value(value, 0.5, 0.7, 0.9, 0.3)
+    p_use = np.clip(_by_value(value, 0.5, 0.7, 0.9, 0.3) * discount_sensitivity, 0.05, 0.98)
     coupon_used = np.where(
         (group == "treatment") & (made_first_purchase_30d == 1),
         rng.binomial(1, p_use),
@@ -129,23 +160,25 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
     orders_180d = np.where(made_first_purchase_30d == 1, 1 + extra_orders, 0)
     repeat_purchase_180d = (orders_180d >= 2).astype(int)
 
-    aov = _by_value(value, 60.0, 40.0, 30.0, 25.0)
+    aov = _by_value(value, 60.0, 40.0, 30.0, 25.0) * aov_multiplier
     aov_user = np.maximum(5.0, rng.normal(aov, aov * 0.25))
     gross_revenue_180d = np.where(made_first_purchase_30d == 1, orders_180d * aov_user, 0.0)
 
     # Discount cost = the coupon face value (treatment users who redeemed) plus
     # ongoing markdown that discount-driven users keep claiming over time.
     coupon_face = np.where(coupon_used == 1, np.maximum(0.0, rng.normal(10.0, 2.0)), 0.0)
-    ongoing_rate = _by_value(value, 0.05, 0.12, 0.35, 0.10)
-    discount_cost_180d = coupon_face + ongoing_rate * gross_revenue_180d
-
-    net_revenue_180d = gross_revenue_180d - discount_cost_180d
+    ongoing_rate = _by_value(value, 0.05, 0.12, 0.35, 0.10) * discount_sensitivity
+    gross_revenue_180d = np.round(gross_revenue_180d, 2)
+    coupon_face = np.round(coupon_face, 2)
+    discount_cost_180d = np.round(coupon_face + ongoing_rate * gross_revenue_180d, 2)
+    net_revenue_180d = np.round(gross_revenue_180d - discount_cost_180d, 2)
     realized_ltv_180d = net_revenue_180d
 
     df = pd.DataFrame(
         {
             # Observable fields
             "user_id": user_id,
+            "primary_category": primary_category,
             "group": group,
             "coupon_received": coupon_received,
             "signup_day": signup_day,
@@ -158,13 +191,14 @@ def simulate(seed: int = SEED, n_users: int = N_USERS) -> pd.DataFrame:
             "cart_adds_14d": cart_adds_14d,
             "discount_page_views_14d": discount_page_views_14d,
             "coupon_used": coupon_used,
+            "coupon_face_value": coupon_face,
             # Long-term fields (observed after 180 days)
             "repeat_purchase_180d": repeat_purchase_180d,
             "orders_180d": orders_180d,
-            "gross_revenue_180d": np.round(gross_revenue_180d, 2),
-            "discount_cost_180d": np.round(discount_cost_180d, 2),
-            "net_revenue_180d": np.round(net_revenue_180d, 2),
-            "realized_ltv_180d": np.round(realized_ltv_180d, 2),
+            "gross_revenue_180d": gross_revenue_180d,
+            "discount_cost_180d": discount_cost_180d,
+            "net_revenue_180d": net_revenue_180d,
+            "realized_ltv_180d": realized_ltv_180d,
             # Latent ground truth (revealed only for validation)
             "latent_response_type": response,
             "latent_value_type": value,
@@ -206,6 +240,10 @@ def main() -> None:
     df.to_csv(OUTPUT_PATH, index=False)
     print(f"Wrote {len(df):,} rows to {OUTPUT_PATH}")
     sanity_check(df)
+    raw_tables = write_raw_tables(df)
+    checks = reconciliation_summary(df, raw_tables)
+    print(f"Wrote {len(raw_tables):,} normalized raw tables to {OUTPUT_PATH.parent / 'raw'}")
+    print(f"RAW RECONCILIATION MET: {all(checks.values())} ({sum(checks.values())}/{len(checks)})")
 
 
 if __name__ == "__main__":
