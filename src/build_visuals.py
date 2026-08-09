@@ -56,7 +56,7 @@ def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
     if scale_count:
         category = f"{scale_count} of {len(categories)} categories are scale candidates"
     else:
-        category = "No category yet clears both conversion and economics gates"
+        category = "No category yet clears both 95% confidence intervals"
     return {"effectiveness": effectiveness, "economics": economics, "category": category}
 
 

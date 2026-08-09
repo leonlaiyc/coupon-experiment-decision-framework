@@ -272,24 +272,43 @@ def _category_evidence_action(
     economics_upper: float,
 ) -> tuple[str, str]:
     """Separate interval evidence from the cautious stakeholder action."""
-    conversion_positive = conversion_lower_pp > 0
-    conversion_uncertain = conversion_lower_pp <= 0 < conversion_upper_pp
-    economics_positive = economics_lower > 0
-    economics_nonpositive = economics_upper <= 0
-    if conversion_positive and economics_positive:
-        return "Conversion-positive; economics-positive", "Scale candidate"
-    if conversion_positive:
-        evidence = (
-            "Conversion-positive; economics non-positive"
-            if economics_nonpositive
-            else "Conversion-positive; economics uncertain"
-        )
+    conversion_status = (
+        "positive"
+        if conversion_lower_pp > 0
+        else "non-positive"
+        if conversion_upper_pp <= 0
+        else "uncertain"
+    )
+    economics_status = (
+        "positive"
+        if economics_lower > 0
+        else "non-positive"
+        if economics_upper <= 0
+        else "uncertain"
+    )
+    conversion_labels = {
+        "positive": "Conversion-positive",
+        "uncertain": "Conversion uncertain",
+        "non-positive": "Conversion non-positive",
+    }
+    economics_labels = {
+        "positive": "economics-positive",
+        "uncertain": "economics uncertain",
+        "non-positive": "economics non-positive",
+    }
+    evidence = f"{conversion_labels[conversion_status]}; {economics_labels[economics_status]}"
+
+    if conversion_status == "positive" and economics_status == "positive":
+        return evidence, "Scale candidate"
+    if conversion_status == "non-positive" and economics_status == "non-positive":
+        return evidence, "Stop / redesign candidate"
+    if economics_status == "positive":
+        return evidence, "Continue measurement / investigate conversion"
+    if conversion_status == "positive" or economics_status == "non-positive":
         return evidence, "Continue measurement / investigate offer economics"
-    if economics_positive and conversion_uncertain:
-        return "Economics-positive; conversion uncertain", "Continue measurement / investigate conversion"
-    if conversion_upper_pp <= 0 and economics_nonpositive:
-        return "Conversion non-positive; economics non-positive", "Stop / redesign candidate"
-    return "Conversion and economics uncertain", "Continue measurement"
+    if conversion_status == "non-positive":
+        return evidence, "Continue measurement / investigate conversion"
+    return evidence, "Continue measurement"
 
 
 def summarize_category_readouts(

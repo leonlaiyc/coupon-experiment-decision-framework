@@ -126,8 +126,12 @@ def test_category_readouts_have_sane_intervals_and_separate_evidence_from_action
     [
         (1, 3, 2, 5, ("Conversion-positive; economics-positive", "Scale candidate")),
         (1, 3, -2, 1, ("Conversion-positive; economics uncertain", "Continue measurement / investigate offer economics")),
-        (-1, 3, 2, 5, ("Economics-positive; conversion uncertain", "Continue measurement / investigate conversion")),
-        (-1, 3, -2, 1, ("Conversion and economics uncertain", "Continue measurement")),
+        (1, 3, -5, 0, ("Conversion-positive; economics non-positive", "Continue measurement / investigate offer economics")),
+        (-1, 3, 2, 5, ("Conversion uncertain; economics-positive", "Continue measurement / investigate conversion")),
+        (-1, 3, -2, 1, ("Conversion uncertain; economics uncertain", "Continue measurement")),
+        (-1, 3, -5, 0, ("Conversion uncertain; economics non-positive", "Continue measurement / investigate offer economics")),
+        (-4, 0, 2, 5, ("Conversion non-positive; economics-positive", "Continue measurement / investigate conversion")),
+        (-4, 0, -2, 1, ("Conversion non-positive; economics uncertain", "Continue measurement / investigate conversion")),
         (-4, 0, -5, 0, ("Conversion non-positive; economics non-positive", "Stop / redesign candidate")),
     ],
 )

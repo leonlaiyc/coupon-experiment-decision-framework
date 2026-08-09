@@ -54,7 +54,7 @@ def test_gate4_is_a_descriptive_purchaser_conditioned_diagnostic() -> None:
         {
             "group": ["control"] * 4 + ["treatment"] * 4,
             "made_first_purchase_30d": [1, 0, 1, 0, 1, 1, 0, 0],
-            "borrowed_risk_read": ["high", pd.NA, "low", pd.NA, "high", "high", pd.NA, pd.NA],
+            "borrowed_risk_read": ["high", "high", "low", "high", "high", "high", "low", "low"],
         }
     )
 
@@ -62,6 +62,8 @@ def test_gate4_is_a_descriptive_purchaser_conditioned_diagnostic() -> None:
 
     assert result.passed is True
     assert result.metrics["treat_high_share"] == 1.0
+    assert result.metrics["control_high_share"] == 0.5
+    assert result.metrics["delta_pp"] == 50.0
     assert "purchaser-conditioned descriptive diagnostic" in result.summary
     assert "not a causal treatment effect" in result.summary
 

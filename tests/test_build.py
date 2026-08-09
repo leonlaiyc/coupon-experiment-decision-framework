@@ -127,6 +127,10 @@ def test_public_artifacts_do_not_expose_local_or_branch_paths(built: tuple[dict,
         ".git/worktrees",
         "refs/heads/",
         "/codex/",
+        "f%3a%2f",
+        "f%3a%5c",
+        "file%3a%2f%2f",
+        "%2fcodex%2f",
     ):
         assert forbidden not in output
 
