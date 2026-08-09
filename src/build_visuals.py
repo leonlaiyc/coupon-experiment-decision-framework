@@ -1,4 +1,4 @@
-"""Deterministic stakeholder charts built from serialized portfolio metrics."""
+"""Deterministic Bayesian charts and decision-architecture visuals."""
 
 from __future__ import annotations
 
@@ -8,55 +8,48 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-matplotlib.rcParams["svg.hashsalt"] = "coupon-experiment-portfolio-v1"
+matplotlib.rcParams["svg.hashsalt"] = "bayesian-growth-experiment-v2"
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 
 INK = "#17243d"
 MUTED = "#607089"
-CONTROL = "#9aa8ba"
-TREATMENT = "#146b8c"
-POSITIVE = "#16705a"
-NEGATIVE = "#a23b3b"
+TEAL = "#146b8c"
+GREEN = "#16705a"
+AMBER = "#b46a18"
+RED = "#a23b3b"
 GRID = "#dce3eb"
-STATUS_COLORS = {
-    "Scale candidate": "#16705a",
-    "Continue measurement / investigate offer economics": "#b46a18",
-    "Continue measurement / investigate conversion": "#146b8c",
-    "Continue measurement": "#6b7280",
-    "Stop / redesign candidate": "#a23b3b",
-}
+PALE = "#eef4f8"
 
 
 def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
-    """Return evidence-aware titles without assuming that results are positive."""
-    overall = metrics["overall"]
-    if overall["ci95_lower_pp"] > 0:
-        effectiveness = "Coupon increased Day-30 purchase conversion"
-    elif overall["ci95_upper_pp"] < 0:
-        effectiveness = "Coupon decreased Day-30 purchase conversion"
-    else:
-        effectiveness = "Day-30 conversion effect is uncertain"
-
-    bootstrap = metrics["economics"]["net_revenue_bootstrap"]
-    if bootstrap["ci95_lower"] > 0:
-        economics = "Mature net revenue per user increased"
-    elif bootstrap["ci95_upper"] < 0:
-        economics = "Mature net revenue per user decreased"
-    else:
-        economics = "Mature net revenue effect remains uncertain"
-
-    categories = metrics["categories"]
-    scale_count = sum(
-        row["conversion_ci95_lower_pp"] > 0 and row["net_revenue_ci95_lower"] > 0
-        for row in categories
+    selected = metrics["selected_experiment_id"]
+    snapshots = [row for row in metrics["snapshots"] if row["experiment_id"] == selected]
+    first_proceed = next(
+        (
+            row
+            for row in snapshots
+            if row["decision_state"] in ("PROCEED CANDIDATE", "RISK-CONSTRAINED PROCEED")
+        ),
+        None,
     )
-    if scale_count:
-        category = f"{scale_count} of {len(categories)} categories are scale candidates"
-    else:
-        category = "No category yet clears both 95% confidence intervals"
+    effectiveness = (
+        f"{selected} first cleared the practical lift policy at D{first_proceed['snapshot_day']}"
+        if first_proceed
+        else f"{selected} conversion evidence remains unresolved"
+    )
+    economics_rows = [row for row in metrics["rolling_economics"] if row["experiment_id"] == selected]
+    mature = next(row for row in economics_rows if row["horizon_day"] == 180)
+    economics = (
+        f"{selected} mature net-revenue evidence is promising"
+        if mature["prob_net_revenue_gt_zero"] >= 0.80
+        else f"{selected} mature net-revenue evidence remains uncertain"
+    )
+    category_source = metrics["selected_category_experiment_id"]
+    category = f"{category_source} category evidence informed the targeted follow-up"
     return {"effectiveness": effectiveness, "economics": economics, "category": category}
 
 
@@ -67,7 +60,7 @@ def _finish(fig: plt.Figure, path: Path) -> None:
         format="svg",
         bbox_inches="tight",
         facecolor="white",
-        metadata={"Date": None, "Creator": "Coupon Experiment Decision Framework"},
+        metadata={"Date": None, "Creator": "Bayesian Growth Experiment Decision Framework"},
     )
     plt.close(fig)
 
@@ -79,125 +72,210 @@ def _style_axis(ax: plt.Axes) -> None:
     ax.set_axisbelow(True)
 
 
-def build_effectiveness_chart(metrics: dict[str, Any], path: Path) -> None:
-    overall = metrics["overall"]
-    title = metrics["chart_titles"]["effectiveness"]
-    rates = [overall["control_rate"] * 100, overall["treatment_rate"] * 100]
-    fig, ax = plt.subplots(figsize=(7.2, 4.4))
-    bars = ax.bar([0, 1], rates, color=[CONTROL, TREATMENT], width=0.58, zorder=2)
-    ax.set_ylim(0, max(rates) * 1.55)
-    ax.set_xticks([0, 1], ["Control", "Treatment"])
-    ax.set_ylabel("First-purchase rate (%)", color=MUTED)
-    ax.set_title(title, loc="left", color=INK, fontsize=15, fontweight="bold", pad=18)
-    for bar, rate, n in zip(
-        bars, rates, [overall["n_control"], overall["n_treatment"]], strict=True
-    ):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            rate + max(rates) * 0.04,
-            f"{rate:.1f}%\nn={n:,}",
+def build_bayesian_effectiveness_chart(metrics: dict[str, Any], path: Path) -> None:
+    selected = metrics["selected_experiment_id"]
+    rows = [row for row in metrics["snapshots"] if row["experiment_id"] == selected]
+    x = np.array([row["snapshot_day"] for row in rows])
+    mean = np.array([row["posterior_mean_lift_pp"] for row in rows])
+    lower = np.array([row["credible_interval_low_pp"] for row in rows])
+    upper = np.array([row["credible_interval_high_pp"] for row in rows])
+    fig, ax = plt.subplots(figsize=(8.2, 4.7))
+    ax.axhline(0, color=MUTED, linewidth=1.0, zorder=0)
+    threshold = float(metrics["policy"]["minimum_practical_lift_pp"])
+    ax.axhline(threshold, color=AMBER, linewidth=1.2, linestyle="--", label="Practical threshold")
+    ax.fill_between(x, lower, upper, color="#b8d9e5", alpha=0.65, label="95% credible interval")
+    ax.plot(x, mean, color=TEAL, marker="o", linewidth=2.5, label="Posterior mean lift")
+    for day, value, row in zip(x, mean, rows, strict=True):
+        ax.annotate(
+            f"{value:+.1f}pp\nP(>{threshold:.0f}pp) {row['prob_lift_gt_practical']:.1%}",
+            (day, value),
+            xytext=(0, 12),
+            textcoords="offset points",
             ha="center",
-            va="bottom",
             color=INK,
-            fontsize=10,
-            fontweight="bold",
+            fontsize=8.5,
         )
-    ax.text(
-        0.99,
-        0.95,
-        f"Lift {overall['lift_pp']:+.2f} pp\n95% CI {overall['ci95_lower_pp']:+.2f} to {overall['ci95_upper_pp']:+.2f} pp",
-        transform=ax.transAxes,
-        ha="right",
-        va="top",
-        color=INK,
-        fontsize=10,
-        bbox={"boxstyle": "round,pad=0.5", "facecolor": "#eef4f8", "edgecolor": "none"},
-    )
+    ax.set_xticks(x, [f"D{day}" for day in x])
+    ax.set_ylabel("Treatment - control conversion (pp)", color=MUTED)
+    ax.set_title(metrics["chart_titles"]["effectiveness"], loc="left", color=INK, fontsize=14, fontweight="bold")
+    ax.legend(frameon=False, loc="lower right", fontsize=8.5)
     _style_axis(ax)
     _finish(fig, path)
 
 
-def build_economics_chart(metrics: dict[str, Any], path: Path) -> None:
-    economics = metrics["economics"]
-    rows = {row["arm"]: row for row in economics["by_arm"]}
-    series = [
-        ("Gross revenue", "gross_revenue_per_user"),
-        ("Discount cost", "discount_cost_per_user"),
-        ("Net revenue", "net_revenue_per_user"),
-    ]
-    x = np.arange(len(series))
-    width = 0.34
-    control = [rows["control"][key] for _, key in series]
-    treatment = [rows["treatment"][key] for _, key in series]
-    fig, ax = plt.subplots(figsize=(7.2, 4.6))
-    ax.bar(x - width / 2, control, width, color=CONTROL, label="Control", zorder=2)
-    ax.bar(x + width / 2, treatment, width, color=TREATMENT, label="Treatment", zorder=2)
-    ax.set_xticks(x, [label for label, _ in series])
-    ax.set_ylabel("Revenue per assigned user ($)", color=MUTED)
-    ax.set_title(
-        metrics["chart_titles"]["economics"], loc="left", color=INK, fontsize=15, fontweight="bold", pad=18
-    )
-    bootstrap = economics["net_revenue_bootstrap"]
-    delta = economics["incremental"]["incremental_net_revenue_per_user"]
-    ax.text(
-        0.99,
-        0.95,
-        f"Delta net {delta:+.2f} / user\nBootstrap 95% CI {bootstrap['ci95_lower']:+.2f} to {bootstrap['ci95_upper']:+.2f}",
-        transform=ax.transAxes,
-        ha="right",
-        va="top",
-        color=INK,
-        fontsize=10,
-        bbox={"boxstyle": "round,pad=0.5", "facecolor": "#eef4f8", "edgecolor": "none"},
-    )
-    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0, 0.92), labelcolor=INK)
+def build_rolling_economics_chart(metrics: dict[str, Any], path: Path) -> None:
+    selected = metrics["selected_experiment_id"]
+    rows = [row for row in metrics["rolling_economics"] if row["experiment_id"] == selected]
+    x = np.array([row["horizon_day"] for row in rows])
+    mean = np.array([row["delta_net_revenue_per_user"] for row in rows])
+    lower = np.array([row["net_credible_interval_low"] for row in rows])
+    upper = np.array([row["net_credible_interval_high"] for row in rows])
+    fig, ax = plt.subplots(figsize=(8.2, 4.7))
+    ax.axhline(0, color=MUTED, linewidth=1.0, zorder=0)
+    ax.fill_between(x, lower, upper, color="#c7e2d8", alpha=0.7, label="95% credible interval")
+    ax.plot(x, mean, color=GREEN, marker="o", linewidth=2.5, label="Posterior mean delta")
+    for day, value, row in zip(x, mean, rows, strict=True):
+        ax.annotate(
+            f"${value:+.2f}\nP(>0) {row['prob_net_revenue_gt_zero']:.1%}",
+            (day, value),
+            xytext=(0, 12),
+            textcoords="offset points",
+            ha="center",
+            color=INK,
+            fontsize=8.5,
+        )
+    ax.set_xticks(x, [f"D{day}" for day in x])
+    ax.set_ylabel("Delta net revenue / assigned user ($)", color=MUTED)
+    ax.set_title(metrics["chart_titles"]["economics"], loc="left", color=INK, fontsize=14, fontweight="bold")
+    ax.legend(frameon=False, loc="upper left", fontsize=8.5)
     _style_axis(ax)
     _finish(fig, path)
 
 
 def build_category_chart(metrics: dict[str, Any], path: Path) -> None:
-    categories = metrics["categories"]
-    fig, ax = plt.subplots(figsize=(7.2, 5.0))
-    ax.axhline(0, color=GRID, linewidth=1.2, zorder=0)
-    ax.axvline(0, color=GRID, linewidth=1.2, zorder=0)
-    for index, row in enumerate(categories):
-        color = STATUS_COLORS[row["stakeholder_action"]]
-        ax.scatter(
-            row["conversion_lift_pp"],
-            row["incremental_net_revenue_per_user"],
-            s=70,
+    selected = metrics["selected_category_experiment_id"]
+    rows = [row for row in metrics["categories"] if row["experiment_id"] == selected]
+    fig, ax = plt.subplots(figsize=(8.2, 5.2))
+    ax.axhline(0, color=GRID, linewidth=1.2)
+    ax.axvline(0, color=GRID, linewidth=1.2)
+    for index, row in enumerate(rows):
+        color = GREEN if row["stakeholder_action"] == "Selective rollout candidate" else AMBER
+        xerr = np.array(
+            [[row["posterior_mean_lift_pp"] - row["credible_interval_low_pp"]],
+             [row["credible_interval_high_pp"] - row["posterior_mean_lift_pp"]]]
+        )
+        yerr = np.array(
+            [[row["posterior_mean_delta_net_revenue"] - row["net_credible_interval_low"]],
+             [row["net_credible_interval_high"] - row["posterior_mean_delta_net_revenue"]]]
+        )
+        ax.errorbar(
+            row["posterior_mean_lift_pp"],
+            row["posterior_mean_delta_net_revenue"],
+            xerr=xerr,
+            yerr=yerr,
+            fmt="o",
             color=color,
-            edgecolor="white",
-            linewidth=0.8,
+            ecolor=color,
+            alpha=0.85,
+            capsize=2,
             zorder=3,
         )
         ax.annotate(
             str(row["primary_category"]).title(),
-            (row["conversion_lift_pp"], row["incremental_net_revenue_per_user"]),
+            (row["posterior_mean_lift_pp"], row["posterior_mean_delta_net_revenue"]),
             xytext=(6, 7 if index % 2 == 0 else -13),
             textcoords="offset points",
             color=INK,
-            fontsize=9,
+            fontsize=8.5,
         )
-    ax.set_xlabel("Day-30 conversion lift (percentage points)", color=MUTED)
-    ax.set_ylabel("Incremental net revenue / assigned user ($)", color=MUTED)
-    ax.set_title(
-        metrics["chart_titles"]["category"], loc="left", color=INK, fontsize=15, fontweight="bold", pad=18
-    )
+    ax.set_xlabel("D30 posterior conversion lift (pp)", color=MUTED)
+    ax.set_ylabel("D180 posterior delta net revenue / user ($)", color=MUTED)
+    ax.set_title(metrics["chart_titles"]["category"], loc="left", color=INK, fontsize=14, fontweight="bold")
     ax.spines[["top", "right"]].set_visible(False)
     ax.tick_params(colors=MUTED, labelsize=9)
-    ax.grid(color=GRID, linewidth=0.7, alpha=0.7, zorder=0)
+    ax.grid(color=GRID, linewidth=0.7, alpha=0.6)
     _finish(fig, path)
 
 
-def build_all_charts(metrics: dict[str, Any], assets_dir: Path) -> list[Path]:
-    """Build all three charts and return their paths."""
+def _node(ax: plt.Axes, x: float, y: float, w: float, h: float, title: str, detail: str, color: str = TEAL) -> None:
+    patch = FancyBboxPatch(
+        (x, y), w, h, boxstyle="round,pad=0.012,rounding_size=0.02",
+        facecolor="white", edgecolor=color, linewidth=1.6
+    )
+    ax.add_patch(patch)
+    ax.text(x + w / 2, y + h * 0.62, title, ha="center", va="center", fontsize=10, fontweight="bold", color=INK)
+    ax.text(x + w / 2, y + h * 0.30, detail, ha="center", va="center", fontsize=7.7, color=MUTED, wrap=True)
+
+
+def _arrow(ax: plt.Axes, start: tuple[float, float], end: tuple[float, float], *, dashed: bool = False) -> None:
+    ax.add_patch(
+        FancyArrowPatch(
+            start,
+            end,
+            arrowstyle="-|>",
+            mutation_scale=12,
+            linewidth=1.5,
+            linestyle="--" if dashed else "-",
+            color=AMBER if dashed else TEAL,
+            connectionstyle="arc3,rad=0.0",
+        )
+    )
+
+
+def build_decision_loop_diagram(path: Path) -> None:
+    fig, ax = plt.subplots(figsize=(12.0, 6.2))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    _node(ax, 0.03, 0.68, 0.16, 0.17, "Experiment launch", "Batch cohort + randomized assignment")
+    _node(ax, 0.23, 0.68, 0.16, 0.17, "Readiness", "SRM, missingness, instrumentation")
+    _node(ax, 0.43, 0.68, 0.18, 0.17, "Bayesian update", "D7 · D14 · D21 · D30")
+    _node(ax, 0.65, 0.78, 0.16, 0.15, "Conversion evidence", "P(lift > practical threshold)")
+    _node(ax, 0.65, 0.56, 0.16, 0.15, "Early risk", "Quality · dependency · borrowed risk")
+    _node(ax, 0.84, 0.67, 0.13, 0.17, "Decision gate", "Stop · continue · proceed cautiously", AMBER)
+    _arrow(ax, (0.19, 0.765), (0.23, 0.765))
+    _arrow(ax, (0.39, 0.765), (0.43, 0.765))
+    _arrow(ax, (0.61, 0.765), (0.65, 0.855))
+    _arrow(ax, (0.61, 0.735), (0.65, 0.635))
+    _arrow(ax, (0.81, 0.855), (0.84, 0.79))
+    _arrow(ax, (0.81, 0.635), (0.84, 0.72))
+
+    _node(ax, 0.63, 0.25, 0.20, 0.16, "Human business decision", "Offer design · targeting · rollout approval", AMBER)
+    _node(ax, 0.37, 0.25, 0.18, 0.16, "Next experiment", "New weak prior; fast loop repeats")
+    _arrow(ax, (0.905, 0.67), (0.79, 0.41), dashed=True)
+    _arrow(ax, (0.63, 0.33), (0.55, 0.33), dashed=True)
+    _arrow(ax, (0.37, 0.33), (0.11, 0.68), dashed=True)
+
+    _node(ax, 0.03, 0.08, 0.20, 0.14, "Mature orders", "D30 · D60 · D90 · D180")
+    _node(ax, 0.30, 0.08, 0.20, 0.14, "Bayesian economics", "Delta net revenue / assigned user")
+    _node(ax, 0.57, 0.08, 0.20, 0.14, "Calibration", "Which diagnostics remained useful?")
+    _arrow(ax, (0.19, 0.68), (0.13, 0.22))
+    _arrow(ax, (0.23, 0.15), (0.30, 0.15))
+    _arrow(ax, (0.50, 0.15), (0.57, 0.15))
+    _arrow(ax, (0.77, 0.15), (0.73, 0.25), dashed=True)
+    ax.text(0.03, 0.96, "Two-clock experiment decision system", fontsize=16, fontweight="bold", color=INK)
+    ax.plot([0.72, 0.76], [0.97, 0.97], color=TEAL, linewidth=2)
+    ax.text(0.765, 0.97, "computed evidence flow", va="center", fontsize=8.5, color=MUTED)
+    ax.plot([0.86, 0.90], [0.97, 0.97], color=AMBER, linewidth=2, linestyle="--")
+    ax.text(0.905, 0.97, "human decision", va="center", fontsize=8.5, color=MUTED)
+    _finish(fig, path)
+
+
+def build_iteration_diagram(metrics: dict[str, Any], path: Path) -> None:
+    registry = sorted(metrics["registry"], key=lambda row: row["iteration"])
+    fig, ax = plt.subplots(figsize=(11.5, 4.5))
+    ax.set_xlim(-5, 225)
+    ax.set_ylim(0, 4.4)
+    ax.axis("off")
+    colors = [TEAL, "#3a7f9b", GREEN]
+    for index, (row, color) in enumerate(zip(registry, colors, strict=True)):
+        y = 3.35 - index * 1.05
+        start = row["start_day"]
+        ax.add_patch(FancyBboxPatch((start, y), 30, 0.64, boxstyle="round,pad=0.02", facecolor=PALE, edgecolor=color, linewidth=1.6))
+        ax.text(start + 2, y + 0.42, f"{row['experiment_id']} · {row['experiment_name']}", fontsize=9.5, fontweight="bold", color=INK)
+        ax.text(start + 2, y + 0.16, f"Launch D{start} · early decision +{row['early_decision_day']}d", fontsize=7.8, color=MUTED)
+        ax.plot([start + 30, start + 180], [y + 0.32, y + 0.32], color=color, linewidth=1.4, alpha=0.65)
+        for checkpoint in (30, 60, 90, 180):
+            ax.plot(start + checkpoint, y + 0.25, marker="o", color=color, markersize=3.5)
+        if index < len(registry) - 1:
+            next_start = registry[index + 1]["start_day"]
+            _arrow(ax, (start + row["early_decision_day"], y), (next_start, y - 0.32), dashed=True)
+    ax.text(-4, 4.15, "Fast experiments overlap while earlier economics continue maturing", fontsize=15, fontweight="bold", color=INK)
+    ax.text(-4, 0.22, "Background calibration checkpoints: D30 · D60 · D90 · D180 for every cohort", fontsize=9, color=MUTED)
+    _finish(fig, path)
+
+
+def build_all_visuals(metrics: dict[str, Any], assets_dir: Path) -> list[Path]:
     paths = [
-        assets_dir / "chart_01_effectiveness.svg",
-        assets_dir / "chart_02_economics.svg",
+        assets_dir / "decision_loop.svg",
+        assets_dir / "experiment_iteration.svg",
+        assets_dir / "chart_01_bayesian_effectiveness.svg",
+        assets_dir / "chart_02_rolling_economics.svg",
         assets_dir / "chart_03_category_opportunity.svg",
     ]
-    build_effectiveness_chart(metrics, paths[0])
-    build_economics_chart(metrics, paths[1])
-    build_category_chart(metrics, paths[2])
+    build_decision_loop_diagram(paths[0])
+    build_iteration_diagram(metrics, paths[1])
+    build_bayesian_effectiveness_chart(metrics, paths[2])
+    build_rolling_economics_chart(metrics, paths[3])
+    build_category_chart(metrics, paths[4])
     return paths

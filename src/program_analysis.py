@@ -19,6 +19,8 @@ EARLY_COLUMNS = [
     "experiment_id",
     "group",
     "coupon_received",
+    "signup_day",
+    "exposure_day",
     "made_first_purchase_30d",
     "days_to_first_purchase",
     "repeat_visits_14d",

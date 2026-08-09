@@ -107,3 +107,4 @@ def test_raw_tables_exclude_latent_columns() -> None:
     raw = build_raw_tables(simulate())
     for table in raw.values():
         assert not any(column.startswith("latent_") for column in table.columns)
+        assert "experiment_id" in table.columns
