@@ -36,11 +36,20 @@ def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
         ),
         None,
     )
-    effectiveness = (
-        f"{selected} first cleared the practical lift policy at D{first_proceed['snapshot_day']}"
-        if first_proceed
-        else f"{selected} conversion evidence remains unresolved"
-    )
+    if first_proceed:
+        first_day = first_proceed["snapshot_day"]
+        subsequent = [row for row in snapshots if row["snapshot_day"] >= first_day]
+        stayed_clear = all(
+            row["decision_state"] in ("PROCEED CANDIDATE", "RISK-CONSTRAINED PROCEED")
+            for row in subsequent
+        )
+        effectiveness = (
+            f"{selected} cleared the practical lift policy from D{first_day} onward"
+            if stayed_clear
+            else f"{selected} cleared the practical lift policy at D{first_day}"
+        )
+    else:
+        effectiveness = f"{selected} conversion evidence remains unresolved"
     economics_rows = [row for row in metrics["rolling_economics"] if row["experiment_id"] == selected]
     mature = next(row for row in economics_rows if row["horizon_day"] == 180)
     economics = (

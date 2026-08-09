@@ -61,16 +61,18 @@ def test_build_outputs_exist_and_visuals_are_genuine(built: tuple[dict, str]) ->
 
 def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -> None:
     metrics, page = built
-    assert "<title>Leon Lai · Bayesian Growth Experiment Portfolio</title>" in page
+    assert "<title>Leon Lai · 貝葉斯成長實驗作品集</title>" in page
+    assert "Leon Lai · Bayesian Growth Experiment Portfolio" in page
     assert "LEON LAI · BAYESIAN GROWTH EXPERIMENT PORTFOLIO" in page
-    assert "Leon Lai</strong><small>Growth Analytics Portfolio" in page
+    assert "Leon Lai</strong><small>" in page
+    assert "Growth Analytics Portfolio" in page
     assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in page
     assert "You do not have to wait 30 days to make the next move" in page
     assert "Act at D7 to D14" in page
     assert "The slow track feeds future calibration; it is not a launch dependency" in page
-    assert "known at that moment" in page
-    assert "The behavioral read does not veto a launch" in page
-    assert "It does not block today’s experiment decision" in page
+    assert "known-at-that-moment" in page
+    assert "The purchase-timing comparison is among purchasers" in page
+    assert "It does not block today&#x27;s experiment decision" in page
     assert "Recommended human action: narrowly scale EXP-003" in page
     d180 = {
         row["experiment_id"]: row
@@ -90,10 +92,9 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert d180["EXP-003"]["net_credible_interval_low"] > 0
     assert EARLY_DISCLAIMER in page
     assert "descriptive, not a causal treatment effect" in page
-    assert page.count("<strong>Decision supported:</strong>") == 5
+    assert page.count('data-i18n-en="Decision supported:"') == 5
     assert page.index('id="fast-decision"') < page.index('id="iteration"')
-    assert page.index('id="iteration"') < page.index('id="risk-modifier"')
-    assert page.index('id="risk-modifier"') < page.index('id="economics"')
+    assert page.index('id="iteration"') < page.index('id="economics"')
     assert page.index('id="economics"') < page.index('id="method"')
     assert "p-value" not in page.lower()
     assert "borrowed demand" not in page.lower()
@@ -107,14 +108,15 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
     assert metrics["chart_titles"] == expected
     for title in expected.values():
         assert title in page
-    latest = next(
-        row
-        for row in metrics["snapshots"]
-        if row["experiment_id"] == metrics["selected_experiment_id"]
-        and row["snapshot_day"] == 30
-    )
-    assert f"{latest['posterior_mean_lift_pp']:+.2f}pp" in page
-    assert f"{latest['prob_lift_gt_practical']:.1%}" in page
+    for experiment_id in {row["experiment_id"] for row in metrics["registry"]}:
+        for snapshot_day in (7, 14):
+            snapshot = next(
+                row
+                for row in metrics["snapshots"]
+                if row["experiment_id"] == experiment_id and row["snapshot_day"] == snapshot_day
+            )
+            assert f"{snapshot['posterior_mean_lift_pp']:+.2f}pp" in page
+            assert f"{snapshot['prob_lift_gt_practical']:.1%}" in page
     assert len(metrics["registry"]) == 3
     assert len(metrics["snapshots"]) == 12
     assert len(metrics["rolling_economics"]) == 12
@@ -126,12 +128,50 @@ def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: t
     metrics, page = built
     assert "Solid arrows are automated evidence steps" in page
     assert "Dashed arrows are human choices" in page
-    assert "Suggested action:" in page
+    assert "Suggested action" in page
+    assert "Apparel + Grocery: conversion-positive; economics promising." in page
+    assert "Beauty: conversion-positive; economics non-positive." in page
+    assert "Electronics + Home: conversion-positive; economics uncertain." in page
     for row in metrics["categories"]:
         assert row["evidence_status"]
         assert row["stakeholder_action"]
         assert row["stakeholder_action"] != "Scale"
     assert "not automatic authorization" in page.lower()
+
+
+def test_demo_removes_repeated_cards_and_folds_methods_by_default(built: tuple[dict, str]) -> None:
+    _, page = built
+    assert page.count('<article class="fast-card">') == 3
+    assert page.count('<article class="experiment-card">') == 3
+    assert page.count('class="durability-card ') == 3
+    assert page.count('<div class="category-row">') == 3
+    assert 'id="risk-modifier"' not in page
+    assert 'class="risk-card"' not in page
+    assert 'class="mini-card"' not in page
+    assert 'class="category-card"' not in page
+    assert '<details class="method-details">' in page
+    assert '<details class="method-details" open>' not in page
+
+
+def test_demo_language_switch_is_complete_and_accessible(built: tuple[dict, str]) -> None:
+    _, page = built
+    assert '<html lang="zh-Hant">' in page
+    assert '<button type="button" data-lang="zh" aria-pressed="true">中</button>' in page
+    assert '<button type="button" data-lang="en" aria-pressed="false">EN</button>' in page
+    assert "function applyLanguage(language, announce = true)" in page
+    assert "leon-portfolio-language" in page
+    assert 'aria-live="polite"' in page
+    assert page.count("data-i18n-en=") == page.count("data-i18n-zh=")
+    assert page.count("data-i18n-en=") >= 70
+    assert "不必等滿 30 天，才能做出下一步決策。" in page
+
+
+def test_effectiveness_headline_matches_current_multi_experiment_result(built: tuple[dict, str]) -> None:
+    metrics, page = built
+    headline = metrics["chart_titles"]["effectiveness"]
+    assert headline == "EXP-003 cleared the practical lift policy from D7 onward"
+    assert "first cleared the practical lift policy" not in headline
+    assert headline in page
 
 
 def test_public_outputs_exclude_latent_proprietary_and_local_paths(built: tuple[dict, str]) -> None:
