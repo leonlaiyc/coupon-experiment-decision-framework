@@ -503,7 +503,7 @@
     "Beta(1,1) priors and decision thresholds are illustrative configuration, not universal statistical standards.",
     "Posterior probabilities depend on the model, prior, decision policy, and simulated batch-cohort design.",
     "Early behavioral reads are provisional risk screens, not individual predictions or causal classifications.",
-    "The borrowed-risk arm comparison is purchaser-conditioned and descriptive, not a causal treatment effect.",
+    "The timing-pattern comparison among purchasers is descriptive, not a causal treatment effect.",
     "Category evidence is exploratory and is not protected from multiplicity merely because inference is Bayesian.",
     "Net revenue is gross revenue minus modeled discount cost; it is not profit, ROI, or contribution margin.",
     "The multi-experiment sequence is a simulated operating scenario, not a production deployment claim.",
