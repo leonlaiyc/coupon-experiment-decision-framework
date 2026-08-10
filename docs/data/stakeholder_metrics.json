@@ -239,7 +239,7 @@
   ],
   "chart_titles": {
     "category": "EXP-002 category evidence informed the targeted follow-up",
-    "economics": "EXP-003 mature net-revenue evidence is promising",
+    "economics": "Only EXP-003 has a D180 net-revenue interval above zero",
     "effectiveness": "EXP-003 cleared the practical lift policy from D7 onward"
   },
   "early_diagnostics": [
@@ -499,15 +499,15 @@
     }
   ],
   "limitations": [
-    "All cohorts and results are seeded, deterministic simulated data; no company or proprietary data is used.",
-    "Beta(1,1) priors and decision thresholds are illustrative configuration, not universal statistical standards.",
-    "Posterior probabilities depend on the model, prior, decision policy, and simulated batch-cohort design.",
-    "Early behavioral reads are provisional risk screens, not individual predictions or causal classifications.",
-    "The timing-pattern comparison among purchasers is descriptive, not a causal treatment effect.",
-    "Category evidence is exploratory and is not protected from multiplicity merely because inference is Bayesian.",
-    "Net revenue is gross revenue minus modeled discount cost; it is not profit, ROI, or contribution margin.",
-    "The multi-experiment sequence is a simulated operating scenario, not a production deployment claim.",
-    "Each materially different experiment starts from the same documented weak prior; posteriors are not silently carried forward."
+    "All data is reproducible simulation generated with a fixed seed and contains no proprietary information from any specific company.",
+    "The Beta(1,1) prior and 1.0pp threshold are configured for this business scenario, not universal statistical standards.",
+    "Posterior distributions depend on the prior choice, decision threshold, and cohort structure of the simulated batches.",
+    "Early behavioral indicators are risk-warning screens, not individual-level predictions or causal inference.",
+    "Purchase-timing comparisons among purchasers are descriptive diagnostics, not causal treatment effects.",
+    "Category breakdowns are exploratory data analysis; Bayesian inference does not automatically replace multiple-testing adjustment.",
+    "Net revenue is gross revenue minus discount cost; it is not company net profit or contribution margin.",
+    "The multi-experiment sequence simulates an operating scenario as a PoC, not a production deployment.",
+    "Each independent experiment resets to the baseline weak prior, avoiding unintended inheritance of an earlier posterior."
   ],
   "observed_cumulative_conversion": [
     {

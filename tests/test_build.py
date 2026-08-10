@@ -19,7 +19,7 @@ DERIVED = PROJECT_ROOT / "data" / "derived"
 HTML_PATH = DOCS / "index.html"
 JSON_PATH = DOCS / "data" / "stakeholder_metrics.json"
 README_PATH = PROJECT_ROOT / "README.md"
-FAVICON_PATH = DOCS / "favicon.svg"
+FAVICON_PATH = DOCS / "favicon-l.svg"
 VISUAL_PATHS = [
     DOCS / "assets" / "experiment_iteration.svg",
     DOCS / "assets" / "chart_02_rolling_economics.svg",
@@ -62,6 +62,7 @@ def test_build_outputs_exist_and_visuals_are_genuine(built: tuple[dict, str]) ->
     favicon = FAVICON_PATH.read_text(encoding="utf-8")
     assert "Leon Lai single-L mark" in favicon
     assert '<rect width="48" height="48" rx="4" fill="#e7ad3c"/>' in favicon
+    assert not (DOCS / "favicon.svg").exists()
 
 
 def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -> None:
@@ -73,7 +74,7 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert "Decision Systems &amp; Architecture" in page
     assert "決策系統與架構" in page
     assert '<span class="brand-mark" aria-hidden="true">L</span>' in page
-    assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in page
+    assert 'rel="icon" type="image/svg+xml" href="favicon-l.svg"' in page
     assert "How can a team get decision-ready evidence within one to two weeks?" in page
     assert "How do you decide within two weeks instead of waiting 30 days?" in page
     assert "The long track continues measuring D30–D180 net revenue" in page
@@ -105,7 +106,9 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert "決策信心度" in page
     assert "快軌決策，長軌校準" in page
     assert 'class="decision-map"' in page
-    assert page.count('class="decision-node') == 4
+    assert page.count('class="decision-node') == 8
+    assert "短期高轉換，不等於長期淨收入成立。" in page
+    assert "D14 先找出值得優先測試的品類；D180 再確認長期效益，據此安排資源。" in page
     assert page.index('id="fast-decision"') < page.index('id="iteration"')
     assert page.index('id="iteration"') < page.index('id="economics"')
     assert page.index('id="economics"') < page.index('id="method"')
@@ -121,6 +124,13 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
     assert metrics["chart_titles"] == expected
     assert expected["effectiveness"] not in page
     assert expected["economics"] in page
+    economics_chart = (DOCS / "assets" / "chart_02_rolling_economics.svg").read_text(
+        encoding="utf-8"
+    )
+    for experiment_id in ("EXP-001", "EXP-002", "EXP-003"):
+        assert experiment_id in economics_chart
+    assert "#ff6848" in economics_chart
+    assert "Below zero" in economics_chart
     category_chart = (DOCS / "assets" / "chart_03_category_opportunity.svg").read_text(
         encoding="utf-8"
     )
@@ -153,7 +163,10 @@ def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: t
         assert row["evidence_status"]
         assert row["stakeholder_action"]
         assert row["stakeholder_action"] != "Scale"
-    assert "without replacing business judgment" in page.lower()
+    assert "guides resource allocation" in page.lower()
+    assert "ANALYTICAL DATA FOUNDATION" in page
+    assert "PUBLISHED EVIDENCE PRODUCTS" in page
+    assert "Scenario config → normalized raw tables" not in page
 
 
 def test_demo_removes_repeated_cards_and_folds_methods_by_default(built: tuple[dict, str]) -> None:
@@ -199,6 +212,19 @@ def test_demo_language_switch_is_complete_and_accessible(built: tuple[dict, str]
     ):
         assert removed_copy not in page
     assert 'class="hero-grid"' not in page
+    for label in (
+        "電商增長策略",
+        "貝葉斯實驗設計",
+        "D7/D14 敏捷決策",
+        "LTV／淨收入校準",
+        "SQL / Python",
+    ):
+        assert label in page
+    assert "技術架構與統計假設 (Methodology &amp; Framework Assumptions)" in page
+    assert page.count("<li>") == 9
+    assert "全數數據皆為設定固定種子（Fixed Seed）之可重現模擬資料" in page
+    assert "人均淨收入定義為總收入扣除折扣成本" in page
+    assert "Leon Lai ｜ 貝葉斯成長實驗框架：基於合成數據之 PoC 概念驗證" in page
 
 
 def test_removed_effectiveness_headline_remains_available_in_metrics_only(
@@ -242,7 +268,7 @@ def test_public_links_and_asset_references_are_merge_safe(built: tuple[dict, str
     assert "github.com/leonlaiyc/coupon-experiment-decision-framework" in page
     assert "/blob/main/sql/build_experiment_analysis.sql" in page
     assert 'href="data/stakeholder_metrics.json"' not in page
-    assert 'href="favicon.svg"' in page
+    assert 'href="favicon-l.svg"' in page
     for visual in VISUAL_PATHS:
         assert f'src="assets/{visual.name}"' in page
 

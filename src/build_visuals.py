@@ -51,12 +51,14 @@ def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
         )
     else:
         effectiveness = f"{selected} conversion evidence remains unresolved"
-    economics_rows = [row for row in metrics["rolling_economics"] if row["experiment_id"] == selected]
-    mature = next(row for row in economics_rows if row["horizon_day"] == 180)
+    mature_rows = [
+        row for row in metrics["rolling_economics"] if row["horizon_day"] == 180
+    ]
+    supported = [row for row in mature_rows if row["net_credible_interval_low"] > 0]
     economics = (
-        f"{selected} mature net-revenue evidence is promising"
-        if mature["prob_net_revenue_gt_zero"] >= 0.80
-        else f"{selected} mature net-revenue evidence remains uncertain"
+        f"Only {supported[0]['experiment_id']} has a D180 net-revenue interval above zero"
+        if len(supported) == 1
+        else "D180 net-revenue evidence remains mixed across experiments"
     )
     category_source = metrics["selected_category_experiment_id"]
     category = f"{category_source} category evidence informed the targeted follow-up"
@@ -119,30 +121,45 @@ def build_bayesian_effectiveness_chart(metrics: dict[str, Any], path: Path) -> N
 
 
 def build_rolling_economics_chart(metrics: dict[str, Any], path: Path) -> None:
-    selected = metrics["selected_experiment_id"]
-    rows = [row for row in metrics["rolling_economics"] if row["experiment_id"] == selected]
-    x = np.array([row["horizon_day"] for row in rows])
-    mean = np.array([row["delta_net_revenue_per_user"] for row in rows])
-    lower = np.array([row["net_credible_interval_low"] for row in rows])
-    upper = np.array([row["net_credible_interval_high"] for row in rows])
+    rows = metrics["rolling_economics"]
+    experiment_ids = sorted({row["experiment_id"] for row in rows})
+    colors = {"EXP-001": AMBER, "EXP-002": TEAL, "EXP-003": GREEN}
+    all_lower = np.array([row["net_credible_interval_low"] for row in rows])
+    all_upper = np.array([row["net_credible_interval_high"] for row in rows])
+    y_padding = max(1.0, (all_upper.max() - all_lower.min()) * 0.08)
+    y_min = float(all_lower.min() - y_padding)
+    y_max = float(all_upper.max() + y_padding)
     fig, ax = plt.subplots(figsize=(8.2, 4.7))
+    ax.set_ylim(y_min, y_max)
+    ax.axhspan(y_min, 0, color=RED, alpha=0.10, zorder=0, label="Below zero")
     ax.axhline(0, color=MUTED, linewidth=1.0, zorder=0)
-    ax.fill_between(x, lower, upper, color="#c7e2d8", alpha=0.7, label="95% credible interval")
-    ax.plot(x, mean, color=GREEN, marker="o", linewidth=2.5, label="Posterior mean delta")
-    for day, value, row in zip(x, mean, rows, strict=True):
-        ax.annotate(
-            f"${value:+.2f}\nP(>0) {row['prob_net_revenue_gt_zero']:.1%}",
-            (day, value),
-            xytext=(0, 12),
-            textcoords="offset points",
-            ha="center",
-            color=INK,
-            fontsize=8.5,
+    for index, experiment_id in enumerate(experiment_ids):
+        experiment_rows = sorted(
+            (row for row in rows if row["experiment_id"] == experiment_id),
+            key=lambda row: row["horizon_day"],
         )
-    ax.set_xticks(x, [f"D{day}" for day in x])
+        x = np.array([row["horizon_day"] for row in experiment_rows])
+        mean = np.array([row["delta_net_revenue_per_user"] for row in experiment_rows])
+        lower = np.array([row["net_credible_interval_low"] for row in experiment_rows])
+        upper = np.array([row["net_credible_interval_high"] for row in experiment_rows])
+        color = colors.get(experiment_id, TEAL)
+        ax.fill_between(x, lower, upper, color=color, alpha=0.12)
+        ax.plot(x, mean, color=color, marker="o", linewidth=2.2, label=experiment_id)
+        mature = experiment_rows[-1]
+        ax.annotate(
+            f"{experiment_id}  ${mature['delta_net_revenue_per_user']:+.2f}",
+            (mature["horizon_day"], mature["delta_net_revenue_per_user"]),
+            xytext=(8, (-16, 2, 14)[index]),
+            textcoords="offset points",
+            ha="left",
+            color=INK,
+            fontsize=8.0,
+        )
+    horizons = sorted({row["horizon_day"] for row in rows})
+    ax.set_xticks(horizons, [f"D{day}" for day in horizons])
     ax.set_ylabel("Delta net revenue / assigned user ($)", color=MUTED)
     ax.set_title(metrics["chart_titles"]["economics"], loc="left", color=INK, fontsize=14, fontweight="bold")
-    ax.legend(frameon=False, loc="upper left", fontsize=8.5)
+    ax.legend(frameon=False, loc="upper left", fontsize=8.2, ncol=2)
     _style_axis(ax)
     _finish(fig, path)
 
