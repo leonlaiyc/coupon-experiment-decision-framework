@@ -503,7 +503,7 @@
     "The Beta(1,1) prior and 1.0pp threshold are configured for this business scenario, not universal statistical standards.",
     "Posterior distributions depend on the prior choice, decision threshold, and cohort structure of the simulated batches.",
     "Early behavioral indicators are risk-warning screens, not individual-level predictions or causal inference.",
-    "Purchase-timing comparisons among purchasers are descriptive diagnostics, not causal treatment effects.",
+    "Purchase pull-forward comparisons among purchasers are descriptive diagnostics, not causal treatment effects.",
     "Category breakdowns are exploratory data analysis; Bayesian inference does not automatically replace multiple-testing adjustment.",
     "Net revenue is gross revenue minus discount cost; it is not company net profit or contribution margin.",
     "The multi-experiment sequence simulates an operating scenario as a PoC, not a production deployment.",

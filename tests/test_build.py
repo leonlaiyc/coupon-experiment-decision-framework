@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from scripts.build_portfolio import build_portfolio
-from src.build_demo import EARLY_DISCLAIMER
 from src.build_visuals import chart_titles
 
 
@@ -85,7 +84,7 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert "How do you decide within two weeks instead of waiting 30 days?" in page
     assert "One randomized cohort serves two different jobs" in page
     assert "avoiding hindsight bias" in page
-    assert "The purchase-timing comparison is among purchasers" in page
+    assert "Purchase pull-forward comparisons among purchasers" in page
     assert "The D180 backtest shows which early patterns translated into sustained net revenue" in page
     assert "Recommendation: selectively expand EXP-003" in page
     d180 = {
@@ -104,12 +103,19 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
         <= d180["EXP-002"]["net_credible_interval_high"]
     )
     assert d180["EXP-003"]["net_credible_interval_low"] > 0
-    assert EARLY_DISCLAIMER in page
-    assert "descriptive, not a causal treatment effect" in page
+    assert "descriptive diagnostics, not causal treatment effects" in page
+    assert "時點" not in page
+    assert "D14 的顧客行為指標只用來提醒風險" not in page
+    assert "The purchase-timing comparison is among purchasers" not in page
     assert page.count('class="experiment-arm ') == 2
     assert page.count('class="evidence-card"') == 3
     assert page.count('class="action-rule ') == 4
+    assert "font:850 1.17rem/1.4 var(--mono)" in page
     assert "Treatment − control" in page
+    assert "Quality · discount · pull-forward" in page
+    assert "品質 · 折扣 · 預支" in page
+    assert "Confidence · quality · discount · pull-forward" in page
+    assert "信心度 · 品質 · 折扣 · 預支" in page
     assert "P(lift &gt; 1pp) ≥ 95%" in page
     assert "P(提升 &gt; 1pp) ≥ 95%" in page
     assert "決策信心度" in page
