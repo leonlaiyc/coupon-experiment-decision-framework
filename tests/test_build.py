@@ -76,6 +76,12 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert '<span class="brand-mark" aria-hidden="true">L</span>' in page
     assert 'rel="icon" type="image/svg+xml" href="favicon-l.svg"' in page
     assert "How can a team get decision-ready evidence within one to two weeks?" in page
+    assert "This project uses D7/D14 metrics for early risk control and hypothesis validation" in page
+    assert "本專案透過 D7/D14 數據指標實現『早期風險控管與假設驗證』" in page
+    assert "long-term LTV/ARPU tracking" in page
+    assert "長期 LTV/ARPU 追蹤" in page
+    assert "This framework uses D7 and D14 Bayesian evidence" not in page
+    assert "這套框架利用 D7／D14 的貝葉斯證據" not in page
     assert "How do you decide within two weeks instead of waiting 30 days?" in page
     assert "One randomized cohort serves two different jobs" in page
     assert "avoiding hindsight bias" in page
