@@ -77,7 +77,7 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert 'rel="icon" type="image/svg+xml" href="favicon-l.svg"' in page
     assert "How can a team get decision-ready evidence within one to two weeks?" in page
     assert "How do you decide within two weeks instead of waiting 30 days?" in page
-    assert "The long track continues measuring D30–D180 net revenue" in page
+    assert "One randomized cohort serves two different jobs" in page
     assert "avoiding hindsight bias" in page
     assert "The purchase-timing comparison is among purchasers" in page
     assert "The D180 backtest shows which early patterns translated into sustained net revenue" in page
@@ -100,13 +100,22 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert d180["EXP-003"]["net_credible_interval_low"] > 0
     assert EARLY_DISCLAIMER in page
     assert "descriptive, not a causal treatment effect" in page
-    assert page.count('class="indicator-item"') == 4
-    assert "Probability that lift exceeds 1 percentage point" in page
-    assert "提升超過 1 個百分點的機率" in page
+    assert page.count('class="experiment-arm ') == 2
+    assert page.count('class="evidence-card"') == 3
+    assert page.count('class="action-rule ') == 4
+    assert "Treatment − control" in page
+    assert "P(lift &gt; 1pp) ≥ 95%" in page
+    assert "P(提升 &gt; 1pp) ≥ 95%" in page
     assert "決策信心度" in page
     assert "快軌決策，長軌校準" in page
-    assert 'class="decision-map"' in page
-    assert page.count('class="decision-node') == 8
+    assert 'class="experiment-system"' in page
+    assert 'class="decision-map data-map"' in page
+    assert page.count('class="decision-node') == 4
+    assert "First economics checkpoint" in page
+    assert "Trend and uncertainty update" in page
+    assert "Mature net-revenue check" in page
+    assert "Did the early decision hold up?" in page
+    assert "Update offer size, targeting, and future decision thresholds." in page
     assert "短期高轉換，不等於長期淨收入成立。" in page
     assert "D14 先找出值得優先測試的品類；D180 再確認長期效益，據此安排資源。" in page
     assert page.index('id="fast-decision"') < page.index('id="iteration"')
@@ -135,6 +144,7 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
         encoding="utf-8"
     )
     assert expected["category"] in category_chart
+    fast_section = page.split('<section id="fast-decision">', 1)[1].split("</section>", 1)[0]
     for experiment_id in {row["experiment_id"] for row in metrics["registry"]}:
         for snapshot_day in (7, 14):
             snapshot = next(
@@ -142,8 +152,8 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
                 for row in metrics["snapshots"]
                 if row["experiment_id"] == experiment_id and row["snapshot_day"] == snapshot_day
             )
-            assert f"{snapshot['posterior_mean_lift_pp']:+.2f}pp" in page
-            assert f"{snapshot['prob_lift_gt_practical']:.1%}" in page
+            assert f"{snapshot['posterior_mean_lift_pp']:+.2f}pp" not in fast_section
+            assert f"{snapshot['prob_lift_gt_practical']:.1%}" not in fast_section
     assert len(metrics["registry"]) == 3
     assert len(metrics["snapshots"]) == 12
     assert len(metrics["rolling_economics"]) == 12
@@ -154,7 +164,7 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
 def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: tuple[dict, str]) -> None:
     metrics, page = built
     assert "The system computes evidence; people own the offer" in page
-    assert "HUMAN-OWNED DECISION" in page
+    assert "Human-owned action" in page
     assert "Recommended action" in page
     assert "Conversion-positive; long-term economics promising." in page
     assert "Conversion-positive; long-term net revenue non-positive." in page
@@ -171,7 +181,12 @@ def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: t
 
 def test_demo_removes_repeated_cards_and_folds_methods_by_default(built: tuple[dict, str]) -> None:
     _, page = built
-    assert page.count('<article class="fast-card">') == 3
+    fast_section = page.split('<section id="fast-decision">', 1)[1].split("</section>", 1)[0]
+    assert '<article class="fast-card">' not in page
+    assert 'class="indicator-item"' not in page
+    assert "EXP-001" not in fast_section
+    assert "EXP-002" not in fast_section
+    assert "EXP-003" not in fast_section
     assert page.count('<article class="experiment-card">') == 3
     assert page.count('class="durability-card ') == 3
     assert page.count('<div class="category-head">') == 1
