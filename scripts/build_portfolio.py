@@ -129,7 +129,7 @@ def build_portfolio(*, verbose: bool = True) -> dict:
     write_html(metrics, HTML_PATH)
     write_readme(metrics, README_PATH)
     if verbose:
-        print("[7/8] Decision loop, iteration visual, and three Bayesian charts generated")
+        print("[7/8] Iteration visual and two Bayesian charts generated")
         print(f"[8/8] Responsive Demo: {HTML_PATH.relative_to(PROJECT_ROOT)}")
     return metrics
 

@@ -15,14 +15,15 @@ import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 
-INK = "#17243d"
-MUTED = "#607089"
-TEAL = "#146b8c"
-GREEN = "#16705a"
-AMBER = "#b46a18"
-RED = "#a23b3b"
-GRID = "#dce3eb"
-PALE = "#eef4f8"
+INK = "#0a2f32"
+MUTED = "#506366"
+TEAL = "#0b6865"
+GREEN = "#15a39a"
+AMBER = "#e7ad3c"
+RED = "#ff6848"
+GRID = "#d8d0c1"
+PALE = "#d9ece6"
+CARD = "#fbf8f1"
 
 
 def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
@@ -64,11 +65,14 @@ def chart_titles(metrics: dict[str, Any]) -> dict[str, str]:
 
 def _finish(fig: plt.Figure, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    fig.set_facecolor(CARD)
+    for axis in fig.axes:
+        axis.set_facecolor(CARD)
     fig.savefig(
         path,
         format="svg",
         bbox_inches="tight",
-        facecolor="white",
+        facecolor=CARD,
         metadata={"Date": None, "Creator": "Bayesian Growth Experiment Decision Framework"},
     )
     plt.close(fig)
@@ -278,16 +282,14 @@ def build_iteration_diagram(metrics: dict[str, Any], path: Path) -> None:
 
 
 def build_all_visuals(metrics: dict[str, Any], assets_dir: Path) -> list[Path]:
+    for obsolete_name in ("decision_loop.svg", "chart_01_bayesian_effectiveness.svg"):
+        (assets_dir / obsolete_name).unlink(missing_ok=True)
     paths = [
-        assets_dir / "decision_loop.svg",
         assets_dir / "experiment_iteration.svg",
-        assets_dir / "chart_01_bayesian_effectiveness.svg",
         assets_dir / "chart_02_rolling_economics.svg",
         assets_dir / "chart_03_category_opportunity.svg",
     ]
-    build_decision_loop_diagram(paths[0])
-    build_iteration_diagram(metrics, paths[1])
-    build_bayesian_effectiveness_chart(metrics, paths[2])
-    build_rolling_economics_chart(metrics, paths[3])
-    build_category_chart(metrics, paths[4])
+    build_iteration_diagram(metrics, paths[0])
+    build_rolling_economics_chart(metrics, paths[1])
+    build_category_chart(metrics, paths[2])
     return paths

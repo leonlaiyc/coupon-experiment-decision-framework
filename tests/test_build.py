@@ -21,11 +21,13 @@ JSON_PATH = DOCS / "data" / "stakeholder_metrics.json"
 README_PATH = PROJECT_ROOT / "README.md"
 FAVICON_PATH = DOCS / "favicon.svg"
 VISUAL_PATHS = [
-    DOCS / "assets" / "decision_loop.svg",
     DOCS / "assets" / "experiment_iteration.svg",
-    DOCS / "assets" / "chart_01_bayesian_effectiveness.svg",
     DOCS / "assets" / "chart_02_rolling_economics.svg",
     DOCS / "assets" / "chart_03_category_opportunity.svg",
+]
+REMOVED_VISUAL_PATHS = [
+    DOCS / "assets" / "decision_loop.svg",
+    DOCS / "assets" / "chart_01_bayesian_effectiveness.svg",
 ]
 DERIVED_PATHS = [
     DERIVED / "experiment_registry.csv",
@@ -55,8 +57,11 @@ def test_build_outputs_exist_and_visuals_are_genuine(built: tuple[dict, str]) ->
         svg = path.read_text(encoding="utf-8")
         assert "<svg" in svg
         assert "Bayesian Growth Experiment Decision Framework" in svg
+    for path in REMOVED_VISUAL_PATHS:
+        assert not path.exists()
     favicon = FAVICON_PATH.read_text(encoding="utf-8")
-    assert "Leon Lai monogram" in favicon
+    assert "Leon Lai single-L mark" in favicon
+    assert '<rect width="48" height="48" rx="4" fill="#e7ad3c"/>' in favicon
 
 
 def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -> None:
@@ -65,11 +70,13 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert "Leon Lai · Bayesian Growth Experiment Portfolio" in page
     assert "LEON LAI · BAYESIAN GROWTH EXPERIMENT PORTFOLIO" in page
     assert "Leon Lai</strong><small>" in page
-    assert "Growth Analytics Portfolio" in page
+    assert "Decision Systems &amp; Architecture" in page
+    assert "決策系統與架構" in page
+    assert '<span class="brand-mark" aria-hidden="true">L</span>' in page
     assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in page
     assert "How can a team get decision-ready evidence within one to two weeks?" in page
     assert "How do you decide within two weeks instead of waiting 30 days?" in page
-    assert "The long-term track continues measuring D30–D180 net revenue" in page
+    assert "The long track continues measuring D30–D180 net revenue" in page
     assert "avoiding hindsight bias" in page
     assert "The purchase-timing comparison is among purchasers" in page
     assert "The D180 backtest shows which early patterns translated into sustained net revenue" in page
@@ -95,6 +102,10 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert page.count('class="indicator-item"') == 4
     assert "Probability that lift exceeds 1 percentage point" in page
     assert "提升超過 1 個百分點的機率" in page
+    assert "決策信心度" in page
+    assert "快軌決策，長軌校準" in page
+    assert 'class="decision-map"' in page
+    assert page.count('class="decision-node') == 4
     assert page.index('id="fast-decision"') < page.index('id="iteration"')
     assert page.index('id="iteration"') < page.index('id="economics"')
     assert page.index('id="economics"') < page.index('id="method"')
@@ -108,7 +119,7 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
     metrics, page = built
     expected = chart_titles(metrics)
     assert metrics["chart_titles"] == expected
-    assert expected["effectiveness"] in page
+    assert expected["effectiveness"] not in page
     assert expected["economics"] in page
     category_chart = (DOCS / "assets" / "chart_03_category_opportunity.svg").read_text(
         encoding="utf-8"
@@ -132,8 +143,8 @@ def test_demo_uses_result_derived_titles_and_posterior_values(built: tuple[dict,
 
 def test_demo_preserves_evidence_action_and_human_automation_boundaries(built: tuple[dict, str]) -> None:
     metrics, page = built
-    assert "Solid arrows show automated evidence steps" in page
-    assert "dashed arrows show where people choose" in page
+    assert "The system computes evidence; people own the offer" in page
+    assert "HUMAN-OWNED DECISION" in page
     assert "Recommended action" in page
     assert "Conversion-positive; long-term economics promising." in page
     assert "Conversion-positive; long-term net revenue non-positive." in page
@@ -158,6 +169,10 @@ def test_demo_removes_repeated_cards_and_folds_methods_by_default(built: tuple[d
     assert 'class="category-card"' not in page
     assert '<details class="method-details">' in page
     assert '<details class="method-details" open>' not in page
+    assert "Three experiment results" not in page
+    assert "三輪實驗結果" not in page
+    assert "chart_01_bayesian_effectiveness.svg" not in page
+    assert "decision_loop.svg" not in page
 
 
 def test_demo_language_switch_is_complete_and_accessible(built: tuple[dict, str]) -> None:
@@ -186,12 +201,14 @@ def test_demo_language_switch_is_complete_and_accessible(built: tuple[dict, str]
     assert 'class="hero-grid"' not in page
 
 
-def test_effectiveness_headline_matches_current_multi_experiment_result(built: tuple[dict, str]) -> None:
+def test_removed_effectiveness_headline_remains_available_in_metrics_only(
+    built: tuple[dict, str],
+) -> None:
     metrics, page = built
     headline = metrics["chart_titles"]["effectiveness"]
     assert headline == "EXP-003 cleared the practical lift policy from D7 onward"
     assert "first cleared the practical lift policy" not in headline
-    assert headline in page
+    assert headline not in page
 
 
 def test_public_outputs_exclude_latent_proprietary_and_local_paths(built: tuple[dict, str]) -> None:
