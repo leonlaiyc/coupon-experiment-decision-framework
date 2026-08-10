@@ -280,10 +280,18 @@ def test_public_outputs_exclude_latent_proprietary_and_local_paths(built: tuple[
 
 def test_public_links_and_asset_references_are_merge_safe(built: tuple[dict, str]) -> None:
     _, page = built
+    readme = README_PATH.read_text(encoding="utf-8")
     assert "github.com/leonlaiyc/coupon-experiment-decision-framework" in page
     assert "/blob/main/sql/build_experiment_analysis.sql" in page
     assert 'href="data/stakeholder_metrics.json"' not in page
     assert 'href="favicon-l.svg"' in page
+    assert (
+        "https://leonlaiyc.github.io/coupon-experiment-decision-framework/"
+        "?utm_source=github&utm_medium=referral&utm_campaign=portfolio"
+    ) in readme
+    assert readme.index("Explore the portfolio walkthrough") < readme.index("## Business problem")
+    assert "[portfolio Demo](docs/index.html)" not in readme
+    assert "stakeholder metrics" not in readme.lower()
     for visual in VISUAL_PATHS:
         assert f'src="assets/{visual.name}"' in page
 

@@ -301,6 +301,8 @@ def render_readme(metrics: dict[str, Any]) -> str:
 A reproducible, simulated e-commerce experimentation system for making fast
 decisions without mistaking short-term conversion lift for durable value.
 
+[**Explore the portfolio walkthrough →**](https://leonlaiyc.github.io/coupon-experiment-decision-framework/?utm_source=github&utm_medium=referral&utm_campaign=portfolio)
+
 ## Business problem
 
 A coupon can increase short-term conversion through genuine incremental demand,
@@ -402,11 +404,6 @@ Bayesian artifacts, diagrams, charts, stakeholder JSON, Demo, and this summary.
 - Bayesian probabilities depend on model and prior assumptions.
 - No individual causal classification, production deployment, profit, ROI, or
   contribution-margin model is claimed.
-
-## Demo
-
-Open the generated [portfolio Demo](docs/index.html) or inspect the
-[stakeholder metrics](docs/data/stakeholder_metrics.json).
 """
 
 
