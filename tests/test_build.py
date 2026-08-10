@@ -248,7 +248,8 @@ def test_demo_language_switch_is_complete_and_accessible(built: tuple[dict, str]
         "SQL / Python",
     ):
         assert label in page
-    assert "技術架構與統計假設 (Methodology &amp; Framework Assumptions)" in page
+    assert 'data-i18n-en="Methodology &amp; Framework Assumptions" data-i18n-zh="技術架構與統計假設"' in page
+    assert "技術架構與統計假設 (Methodology &amp; Framework Assumptions)" not in page
     assert page.count("<li>") == 9
     assert "全數數據皆為設定固定種子（Fixed Seed）之可重現模擬資料" in page
     assert "人均淨收入定義為總收入扣除折扣成本" in page
