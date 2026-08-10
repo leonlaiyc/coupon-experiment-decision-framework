@@ -111,6 +111,7 @@ def test_demo_tells_the_fast_bayesian_two_clock_story(built: tuple[dict, str]) -
     assert page.count('class="evidence-card"') == 3
     assert page.count('class="action-rule ') == 4
     assert "font:850 1.17rem/1.4 var(--mono)" in page
+    assert "overflow-wrap:anywhere;word-break:break-word" in page
     assert "Treatment − control" in page
     assert "Quality · discount · pull-forward" in page
     assert "品質 · 折扣 · 預支" in page
