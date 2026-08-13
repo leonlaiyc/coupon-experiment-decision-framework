@@ -310,6 +310,16 @@ def test_public_links_and_asset_references_are_merge_safe(built: tuple[dict, str
         assert f'src="assets/{visual.name}"' in page
 
 
+def test_demo_uses_personal_ga4_measurement(built: tuple[dict, str]) -> None:
+    _, page = built
+    measurement_id = "G-7T6Q37M71H"
+    loader = f"https://www.googletagmanager.com/gtag/js?id={measurement_id}"
+
+    assert page.count(loader) == 1
+    assert page.count(f'gtag("config", "{measurement_id}");') == 1
+    assert page.index(loader) < page.index("</head>")
+
+
 def test_repeat_build_is_byte_deterministic(built: tuple[dict, str]) -> None:
     before = {path: hashlib.sha256(path.read_bytes()).hexdigest() for path in ARTIFACT_PATHS}
     build_portfolio(verbose=False)

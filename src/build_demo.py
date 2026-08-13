@@ -12,6 +12,9 @@ import pandas as pd
 from .build_visuals import chart_titles
 
 
+GA_MEASUREMENT_ID = "G-7T6Q37M71H"
+
+
 def _bi(en: str, zh: str, *, tag: str = "span", css_class: str | None = None) -> str:
     """Render one bilingual text node with Traditional Chinese as the initial copy."""
     class_attribute = f' class="{html.escape(css_class, quote=True)}"' if css_class else ""
@@ -206,6 +209,13 @@ def render_html(metrics: dict[str, Any]) -> str:
 <meta name="description" content="以模擬電商資料串接快速貝葉斯決策、早期風險與滾動經濟效益的成長實驗系統。">
 <meta name="author" content="Leon Lai">
 <meta name="theme-color" content="#062d30">
+<script async src="https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() {{ window.dataLayer.push(arguments); }}
+gtag("js", new Date());
+gtag("config", "{GA_MEASUREMENT_ID}");
+</script>
 <meta property="og:title" content="Leon Lai · Bayesian Growth Experiment Portfolio">
 <meta property="og:description" content="Fast D7-D14 growth decisions with behavioral risk context and background economics calibration.">
 <meta property="og:type" content="website">
